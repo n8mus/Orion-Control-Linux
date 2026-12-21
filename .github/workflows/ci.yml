@@ -56,7 +56,7 @@ jobs:
           path: |
             build/_deps
             build/third_party
-          key: ci-cmake-dl-${{ hashFiles('third_party/rade/CMakeLists.txt', 'third_party/wdsp/CMakeLists.txt') }}
+          key: ci-cmake-dl-v2-${{ hashFiles('third_party/rade/CMakeLists.txt', 'third_party/wdsp/CMakeLists.txt') }}
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

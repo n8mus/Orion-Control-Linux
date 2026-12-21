@@ -194,7 +194,7 @@ jobs:
           path: |
             build/_deps
             build/third_party
-          key: cmake-dl-${{ hashFiles('third_party/rade/CMakeLists.txt', 'third_party/wdsp/CMakeLists.txt') }}
+          key: cmake-dl-v2-${{ hashFiles('third_party/rade/CMakeLists.txt', 'third_party/wdsp/CMakeLists.txt') }}
 
       - name: Configure + build (with SDRplay)
         run: |
