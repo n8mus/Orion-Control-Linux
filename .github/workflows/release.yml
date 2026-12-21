@@ -294,6 +294,6 @@ jobs:
             Orion Control (Ten-Tec Orion / Omni VII console) — alpha. Linux AppImage under **Assets**.
 
             **Install (easiest):** run the one-liner from the README, or:
-            `bash <(curl -fsSL https://raw.githubusercontent.com/n8mus/Orion-Control/master/install.sh)`
+            `bash <(curl -fsSL https://raw.githubusercontent.com/n8mus/Orion-Control-Linux/master/install.sh)`
 
             Or download **`tentec-console-<version>-x86_64.AppImage`**, `chmod +x` it and run it. The SDRplay API is NOT bundled — install.sh sets it up, or get it from sdrplay.com/api. The VOACAP propagation engine IS bundled (public-domain core). Radio control needs your user in the dialout/uucp group (install.sh does this).

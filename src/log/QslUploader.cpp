@@ -74,8 +74,18 @@ void QslUploader::syncLotwQsls() {
                            "QSL sync needs the LoTW login + password");
         return;
     }
+    // LoTW's qso_qslsince is the date the CONFIRMATION was recorded there,
+    // so a partner who confirms a year late still shows up after the
+    // watermark. The gap is our own log: contacts that arrived after their
+    // confirmation (imports reset the watermark themselves). As a
+    // backstop, ignore the watermark and take the whole history once every
+    // 30 days.
+    const QDate lastFull = QDate::fromString(
+        QSettings().value("up/lotw/qslFull").toString(), "yyyy-MM-dd");
+    const bool full = !lastFull.isValid() || lastFull.daysTo(QDate::currentDate()) >= 30;
     const QString since =
-        cfg("lotw/qslSince", QStringLiteral("1900-01-01"));
+        full ? QStringLiteral("1900-01-01")
+             : cfg("lotw/qslSince", QStringLiteral("1900-01-01"));
     QUrl url("https://lotw.arrl.org/lotwuser/lotwreport.adi");
     url.setQuery(QString::fromLatin1(
                      "login=" + enc(user) + "&password=" + enc(pass)
@@ -83,7 +93,7 @@ void QslUploader::syncLotwQsls() {
                      + enc(since)),
                  QUrl::StrictMode);
     QNetworkReply* rep = net_->get(QNetworkRequest(url));
-    connect(rep, &QNetworkReply::finished, this, [this, rep] {
+    connect(rep, &QNetworkReply::finished, this, [this, rep, full] {
         rep->deleteLater();
         const QByteArray body = rep->readAll();
         if (rep->error() != QNetworkReply::NoError) {
@@ -99,6 +109,9 @@ void QslUploader::syncLotwQsls() {
         }
         const auto recs = Adif::parseBytes(body);
         const int n = db_ ? db_->applyLotwConfirmations(recs) : 0;
+        if (full)
+            QSettings().setValue("up/lotw/qslFull",
+                                 QDate::currentDate().toString("yyyy-MM-dd"));
         // Watermark a day back so a slow LoTW batch is never skipped.
         QSettings().setValue(
             "up/lotw/qslSince",

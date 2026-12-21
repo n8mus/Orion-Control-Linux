@@ -20,7 +20,7 @@
 # Re-run any time to update to the newest release.
 set -u
 
-REPO="n8mus/Orion-Control"
+REPO="n8mus/Orion-Control-Linux"
 APPDIR="$HOME/.local/bin"
 ICONDIR="$HOME/.local/share/icons/hicolor/256x256/apps"
 DESKDIR="$HOME/.local/share/applications"
@@ -108,7 +108,7 @@ if [ "$BUILD_DEPS" = 1 ]; then
   Build tools installed. Now:
 
     git clone https://github.com/$REPO.git
-    cd Orion-Control
+    cd Orion-Control-Linux
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release        # add -DBUILD_SDRPLAY=ON once the SDRplay API is installed
     cmake --build build -j\$(nproc)
     ./build/tentec-console

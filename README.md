@@ -1,4 +1,6 @@
-# Orion Control
+# Orion Control for Linux
+
+> **This is the Linux edition.** On Windows, use [Orion Control for Windows](https://github.com/n8mus/Orion-Control-Windows), a separate project with its own downloads.
 
 *(An independent project, not affiliated with or endorsed by Ten-Tec — Ten-Tec model numbers:
 Orion = 565, Orion II = 566, Omni VII = 588.)*
@@ -28,7 +30,7 @@ sets up the SDRplay API and serial-port access, downloads the latest
 console, and adds it to your applications menu.
 
 ```
-bash <(curl -fsSL https://raw.githubusercontent.com/n8mus/Orion-Control/master/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/n8mus/Orion-Control-Linux/master/install.sh)
 ```
 
 Log out and back in once after the first run (for serial access), then
@@ -49,7 +51,7 @@ What the script needs and does, so nothing surprises you:
   step prints what to do and the script continues.
 
 Manual alternative: download the `.AppImage` from
-[Releases](https://github.com/n8mus/Orion-Control/releases), `chmod +x` it,
+[Releases](https://github.com/n8mus/Orion-Control-Linux/releases), `chmod +x` it,
 run it. Install the SDRplay API from [sdrplay.com/api](https://www.sdrplay.com/api/)
 yourself if you want the panadapter.
 
@@ -113,8 +115,8 @@ the panadapter itself.
 Then:
 
 ```sh
-git clone https://github.com/n8mus/Orion-Control.git
-cd Orion-Control
+git clone https://github.com/n8mus/Orion-Control-Linux.git
+cd Orion-Control-Linux
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ./build/tentec-console

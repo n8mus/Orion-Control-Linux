@@ -5,6 +5,7 @@
 // LOG window's SP/LP rotor buttons use. No hardware, no network.
 #include <QCoreApplication>
 #include <QBuffer>
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QTimeZone>
 #include <cmath>
@@ -124,12 +125,36 @@ static void testLogDb(const QString& dir) {
     CHECK(n == 2, "logdb: import adds 2, skips the near-duplicate");
     CHECK(db.count() == 3, "logdb: count after import");
 
+    // A QRZ/HRD export spells phone USB or LSB: it is the SSB contact
+    // already here, not a new one; and an import that adds something
+    // makes the next LoTW QSL download fetch the whole history again.
+    {
+        QSettings().setValue("up/lotw/qslSince", "2026-12-01");
+        const QByteArray usb =
+            "<EOH>\n<CALL:4>4L5O <QSO_DATE:8>20260901 <TIME_ON:4>1901 "
+            "<BAND:3>20M <MODE:3>USB <EOR>\n";
+        QBuffer b2; b2.setData(usb); b2.open(QIODevice::ReadOnly);
+        CHECK(db.importAdif(b2, nullptr) == 0, "logdb: USB import is the SSB contact, skipped");
+        CHECK(QSettings().value("up/lotw/qslSince").toString() == "2026-12-01",
+              "logdb: an import that adds nothing leaves the LoTW watermark");
+        const QByteArray lsb =
+            "<EOH>\n<CALL:5>ZL1AA <QSO_DATE:8>20260902 <TIME_ON:4>0300 "
+            "<BAND:3>80M <MODE:3>LSB <EOR>\n";
+        QBuffer b3; b3.setData(lsb); b3.open(QIODevice::ReadOnly);
+        CHECK(db.importAdif(b3, nullptr) == 1, "logdb: LSB import adds the new contact");
+        CHECK(db.prevQsos("ZL1AA").value(0).mode == "SSB", "logdb: LSB is stored as SSB");
+        CHECK(!QSettings().contains("up/lotw/qslSince"),
+              "logdb: an import that adds resets the LoTW watermark");
+        // Put the count back for the checks below.
+        CHECK(db.count() == 4, "logdb: count after the phone imports");
+    }
+
     // Export -> parse -> same number of records.
     QBuffer out;
     out.open(QIODevice::WriteOnly);
     CHECK(db.exportAdif(out), "logdb: export runs");
     const auto recs = Adif::parseBytes(out.data());
-    CHECK(recs.size() == 3, "logdb: export carries every QSO");
+    CHECK(recs.size() == 4, "logdb: export carries every QSO");
 
     // Upload bookkeeping: live QSOs queue; imported HISTORY never does
     // (imports are stamped sent, so a 13k archive can't trigger a storm).

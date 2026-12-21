@@ -284,6 +284,11 @@ Qso LogDb::fromAdif(const AdifRecord& r) {
     o.mode = r.value("MODE").toUpper();
     if (o.mode == "MFSK" && !r.value("SUBMODE").isEmpty())
         o.mode = r.value("SUBMODE").toUpper();    // FT4 travels as MFSK/FT4
+    // Phone is SSB in this log. QRZ and HRD hand it back as USB or LSB (the
+    // sideband the radio was on) and the near-duplicate check compares
+    // modes, so an unmapped re-import of a QRZ export re-added contacts
+    // already here (221 on the Windows build, 2026-11-11).
+    if (o.mode == "USB" || o.mode == "LSB") o.mode = QStringLiteral("SSB");
     o.rstS = r.value("RST_SENT");
     o.rstR = r.value("RST_RCVD");
     o.name = r.value("NAME");
@@ -326,6 +331,9 @@ int LogDb::applyLotwConfirmations(const QList<AdifRecord>& recs) {
         QString mode = r.value("MODE").toUpper();
         if (mode == "MFSK" && !r.value("SUBMODE").isEmpty())
             mode = r.value("SUBMODE").toUpper();
+        // Phone confirmed through another logger's upload comes back from
+        // LoTW as USB/LSB; this log keeps SSB (see fromAdif).
+        if (mode == "USB" || mode == "LSB") mode = QStringLiteral("SSB");
         const QString band = r.value("BAND").toUpper();
         const QDate day =
             QDate::fromString(r.value("QSO_DATE"), "yyyyMMdd");
@@ -402,7 +410,14 @@ int LogDb::importAdif(QIODevice& in, const CtyLookup* cty, QString* err) {
         if (ins.exec()) ++added;
     }
     db.commit();
-    if (added > 0) emit changed();
+    if (added > 0) {
+        // The LoTW QSL download asks only for confirmations received since
+        // its last run; contacts that just arrived by import were mostly
+        // confirmed long before, so they would never get their CFMD. Make
+        // the next download fetch the whole history.
+        QSettings().remove("up/lotw/qslSince");
+        emit changed();
+    }
     return added;
 }
 
