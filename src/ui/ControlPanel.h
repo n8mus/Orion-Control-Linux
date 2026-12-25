@@ -11,6 +11,8 @@ class QTimer;
 
 namespace ttc {
 
+class ClockText;
+
 // Right-hand control sidebar: mode, AGC, attenuator, RF gain, NR/NB/auto-notch.
 // Emits user intent; MainWindow forwards to the radio. show*() slots sync the
 // widgets FROM radio polls without re-emitting (blockSignals), so front-panel
@@ -135,8 +137,9 @@ private:
     QTimer* agcDecayTx_ = nullptr;
     int pendAgcThr_ = -1, pendAgcHang_ = -1, pendAgcDecay_ = -1;
     QWidget* clock_ = nullptr;
-    QLabel* clockWx_ = nullptr;
-    QLabel* clockUtc_ = nullptr;   QLabel* clockLoc_ = nullptr;
+    ClockText* clockWx_ = nullptr;
+    ClockText* clockUtc_ = nullptr;
+    ClockText* clockLoc_ = nullptr;
     QWidget* groups_[kGroupCount] = {};
 };
 

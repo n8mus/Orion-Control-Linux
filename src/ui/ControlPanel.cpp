@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui/ControlPanel.h"
+#include "ui/ClockText.h"
 #include "app/Bands.h"
 
 #include <QButtonGroup>
@@ -413,14 +414,11 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     auto* clockLay = new QVBoxLayout(clock_);
     clockLay->setContentsMargins(0, 0, 0, 0);
     clockLay->setSpacing(4);
-    clockUtc_ = new QLabel(clock_);
-    clockLoc_ = new QLabel(clock_);
-    clockUtc_->setAlignment(Qt::AlignHCenter);
-    clockLoc_->setAlignment(Qt::AlignHCenter);
+    clockUtc_ = new ClockText(clock_);
+    clockLoc_ = new ClockText(clock_);
     clockLay->addWidget(clockUtc_);
     clockLay->addWidget(clockLoc_);
-    clockWx_ = new QLabel(clock_);
-    clockWx_->setAlignment(Qt::AlignHCenter);
+    clockWx_ = new ClockText(clock_);
     clockWx_->hide();                       // until a reading arrives
     clockLay->addWidget(clockWx_);
     setClockLarge(false);
@@ -428,32 +426,25 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
 }
 
 namespace {
-constexpr int kClockUtcPx = 32, kClockLocPx = 18, kClockWxPx = 17;   // top-deck size
+constexpr int kClockUtcPx = 20, kClockLocPx = 14, kClockWxPx = 14;   // top-deck size
 }
 
 void ControlPanel::setClockLarge(bool large) {
-    const auto style = [](QLabel* l, const char* color, int px) {
-        l->setStyleSheet(QString("color: %1; font-size: %2px; font-weight: bold;")
-                             .arg(color).arg(px));
-    };
-    style(clockUtc_, "#ffd23c", large ? kClockUtcPx : 13);
-    style(clockLoc_, "#8fa3b8", large ? kClockLocPx : 12);
-    style(clockWx_,  "#7fb8ff", large ? kClockWxPx : 12);
+    clockUtc_->setLook(QColor(0xff, 0xd2, 0x3c), large ? kClockUtcPx : 13);
+    clockLoc_->setLook(QColor(0x8f, 0xa3, 0xb8), large ? kClockLocPx : 12);
+    clockWx_->setLook(QColor(0x7f, 0xb8, 0xff), large ? kClockWxPx : 12);
 }
 
-// Computed, not measured by restyling the labels: a restyle posts another
+// Computed, not measured by restyling the lines: a restyle posts another
 // layout request, and the layout asks this from one.
 QSize ControlPanel::largeClockSize() const {
     QSize total(0, 0);
-    const auto add = [&total, this](const QLabel* l, int px) {
-        if (l->isHidden()) return;
-        QFont f = l->font();
-        f.setPixelSize(px);
-        f.setBold(true);
-        const QFontMetrics fm(f);
+    const auto add = [&total, this](const ClockText* t, int px) {
+        if (t->isHidden()) return;
+        const QSize line = t->sizeAt(px);
         if (total.height()) total.rheight() += clock_->layout()->spacing();
-        total.rheight() += fm.height();
-        total.setWidth(std::max(total.width(), fm.horizontalAdvance(l->text())));
+        total.rheight() += line.height();
+        total.setWidth(std::max(total.width(), line.width()));
     };
     add(clockUtc_, kClockUtcPx);
     add(clockLoc_, kClockLocPx);
@@ -469,7 +460,7 @@ void ControlPanel::showClock(const QString& utc, const QString& local) {
 void ControlPanel::setClockVisible(bool on) {
     clockUtc_->setVisible(on);
     clockLoc_->setVisible(on);
-    clockWx_->setVisible(on && !clockWx_->text().isEmpty());
+    clockWx_->setVisible(on && !clockWx_->isEmpty());
 }
 
 void ControlPanel::setWeather(const QString& text, const QString& tip) {

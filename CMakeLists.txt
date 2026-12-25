@@ -171,6 +171,7 @@ add_executable(tentec-console
   src/ui/SMeterWidget.cpp       src/ui/SMeterWidget.h
   src/ui/SMeterSmartMtr.cpp
   src/ui/ControlPanel.cpp       src/ui/ControlPanel.h
+  src/ui/ClockText.h
   src/ui/VfoBlock.cpp           src/ui/VfoBlock.h
   src/ui/ZoomBlock.cpp          src/ui/ZoomBlock.h
   src/ui/SdrGainPanel.cpp       src/ui/SdrGainPanel.h
