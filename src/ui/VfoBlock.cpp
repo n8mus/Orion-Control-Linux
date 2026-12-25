@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/VfoBlock.h"
 
 #include <QHBoxLayout>
@@ -26,22 +27,20 @@ VfoBlock::VfoBlock(FrequencyDisplay* disp, int vfo, QWidget* parent)
     vol_->setFixedWidth(128);
     vol_->setFocusPolicy(Qt::NoFocus);
     vol_->setStyleSheet(
-        "QSlider::groove:horizontal { height: 5px; background: #2a3644; border-radius: 2px; }"
-        "QSlider::handle:horizontal { width: 14px; margin: -5px 0; border-radius: 7px;"
-        " background: #6aa5d8; }");
+        CSS_SLIDER_MEDIUM(CLR_HANDLE));
     volLbl_ = new QLabel("--", parent);
     volLbl_->setFixedWidth(22);
-    volLbl_->setStyleSheet("color: #8fa3b8; font-size: 11px; font-weight: bold;");
+    volLbl_->setStyleSheet("color: " CLR_LABEL "; font-size: 11px; font-weight: bold;");
     mute_ = new QToolButton(parent);
     mute_->setText("MUTE");
     mute_->setCheckable(true);
     mute_->setFocusPolicy(Qt::NoFocus);
     mute_->setFixedHeight(19);
     mute_->setStyleSheet(
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #8fa3b8; font-size: 10px; font-weight: bold;"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_LABEL "; font-size: 10px; font-weight: bold;"
         " padding: 0 8px; }"
-        "QToolButton:hover { border-color: #4a5a6e; }"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
         "QToolButton:checked { background: #8a2727; border-color: #e05d5d;"
         " color: #ffecec; }");
     // LOCK: MainWindow sends the Orion's *AL/*BL (freezes the front-panel
@@ -57,10 +56,10 @@ VfoBlock::VfoBlock(FrequencyDisplay* disp, int vfo, QWidget* parent)
                               "console tuning (filter edges stay live)")
                           .arg(vfo == 0 ? 'A' : 'B'));
     lock_->setStyleSheet(
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #8fa3b8; font-size: 10px; font-weight: bold;"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_LABEL "; font-size: 10px; font-weight: bold;"
         " padding: 0 8px; }"
-        "QToolButton:hover { border-color: #4a5a6e; }"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
         "QToolButton:checked { background: #8a6a27; border-color: #e0b45d;"
         " color: #fff6e0; }");
     row_->addSpacing(4);

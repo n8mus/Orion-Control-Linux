@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/LogbookWindow.h"
 
 #include <QFile>
@@ -56,16 +57,16 @@ LogbookWindow::LogbookWindow(LogDb* db, const CtyLookup* cty,
                    QSettings().value("station/callsign", "").toString());
     resize(880, 520);
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 14px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 14px; }"
         "QLabel { color: #b8c8d8; font-size: 13px; }"
-        "QLineEdit { background: #1c2430; color: #eef4e2; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 5px 8px; font-size: 14px; }"
-        "QPushButton { background: #24303e; color: #dde7f0; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 6px 12px; font-size: 13px;"
+        "QLineEdit { background: " CLR_FIELD "; color: #eef4e2; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 5px 8px; font-size: 14px; }"
+        "QPushButton { background: #24303e; color: " CLR_BRIGHT "; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 6px 12px; font-size: 13px;"
         " font-weight: bold; }"
-        "QPushButton:hover { border-color: #6aa5d8; }"
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }"
         "QTableView { background: #10161e; color: #c6d2df; border: 1px solid"
-        " #2a3644; font-size: 13px; gridline-color: #1c2530;"
+        " " CLR_LINE "; font-size: 13px; gridline-color: #1c2530;"
         " selection-background-color: #24406b; selection-color: #eef4f9; }"
         "QHeaderView::section { background: #1a222c; color: #8fa2b5;"
         " border: none; padding: 4px 6px; font-size: 11px; }");
@@ -181,7 +182,7 @@ LogbookWindow::LogbookWindow(LogDb* db, const CtyLookup* cty,
     traffic_->setFocusPolicy(Qt::NoFocus);
     traffic_->setStyleSheet(
         "QPlainTextEdit { background: #0d1219; color: #9fb0c2; border: 1px"
-        " solid #2a3644; font-family: monospace; font-size: 12px; }");
+        " solid " CLR_LINE "; font-family: monospace; font-size: 12px; }");
     if (uploader_) {
         for (const QString& l : uploader_->recentTraffic())
             traffic_->appendPlainText(l);

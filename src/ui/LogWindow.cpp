@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/LogWindow.h"
 
 #include <QDateTime>
@@ -38,7 +39,7 @@ const char* statusColor(QChar st) {
         case 'B': return "#ffbe3c";        // new band
         case 'W': return "#82de8c";        // worked
         case 'C': return "#96a2b2";        // confirmed
-        default:  return "#dde7f0";        // no data yet
+        default:  return CLR_BRIGHT;        // no data yet
     }
 }
 QString needText(QChar st, const QString& what) {
@@ -58,18 +59,18 @@ LogWindow::LogWindow(LogDb* db, LogbookIndex* idx, const CtyLookup* cty,
     setModal(false);
     setWindowTitle("LOG — New QSO");
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 15px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 15px; }"
         "QLabel { color: #b8c8d8; font-size: 13px; }"
-        "QLineEdit { background: #1c2430; color: #eef4e2; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 5px 8px; font-size: 16px;"
+        "QLineEdit { background: " CLR_FIELD "; color: #eef4e2; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 5px 8px; font-size: 16px;"
         " font-family: monospace; }"
-        "QPushButton { background: #24303e; color: #dde7f0; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 7px 12px; font-size: 14px;"
+        "QPushButton { background: #24303e; color: " CLR_BRIGHT "; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 7px 12px; font-size: 14px;"
         " font-weight: bold; }"
-        "QPushButton:hover { border-color: #6aa5d8; }"
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }"
         "QPushButton:disabled { color: #5a6a7a; }"
         "QTableWidget { background: #10161e; color: #b8c8d8; border: 1px"
-        " solid #2a3644; font-size: 13px; }"
+        " solid " CLR_LINE "; font-size: 13px; }"
         "QHeaderView::section { background: #1a222c; color: #8fa2b5;"
         " border: none; padding: 3px 6px; font-size: 11px; }");
 
@@ -160,7 +161,7 @@ LogWindow::LogWindow(LogDb* db, LogbookIndex* idx, const CtyLookup* cty,
     badges->setSpacing(8);
     for (QLabel** b : {&bCountry_, &bBand_, &bMode_}) {
         *b = new QLabel(this);
-        (*b)->setStyleSheet("QLabel { border: 1px solid #3a4a5e;"
+        (*b)->setStyleSheet("QLabel { border: 1px solid " CLR_EDGE ";"
                             " border-radius: 3px; padding: 3px 9px;"
                             " font-size: 12px; font-weight: bold; }");
         badges->addWidget(*b);

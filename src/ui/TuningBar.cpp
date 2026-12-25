@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/TuningBar.h"
 #include <QPainter>
 #include <QPolygonF>
@@ -56,7 +57,7 @@ void TuningBar::paintEvent(QPaintEvent*) {
     const double cx = width() / 2.0;
     const int top = kPointerH + 1;
     const auto scale = [&](double x, int per, S state, int segment) {
-        p.setBrush(QColor("#6aa5d8"));
+        p.setBrush(QColor(CLR_HANDLE));
         p.drawPolygon(QPolygonF{{x - kSegW / 2.0, 0.0}, {x + kSegW / 2.0, 0.0},
                                 {x, double(kPointerH)}});
         const bool block = state == S::Centered || state == S::Off;

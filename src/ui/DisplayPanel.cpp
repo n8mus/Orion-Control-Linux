@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/DisplayPanel.h"
 
 #include <QGridLayout>
@@ -21,7 +22,7 @@ namespace ttc {
 namespace {
 QLabel* makeCaption(const QString& text, QWidget* parent) {
     auto* l = new QLabel(text, parent);
-    l->setStyleSheet("color: #8fa3b8; font-size: 13px; font-weight: bold;");
+    l->setStyleSheet("color: " CLR_LABEL "; font-size: 13px; font-weight: bold;");
     return l;
 }
 } // namespace
@@ -58,18 +59,16 @@ void DisplayPanel::reloadShips() {
 // bigger targets beat compactness.
 DisplayPanel::DisplayPanel(QWidget* parent) : QWidget(parent) {
     setStyleSheet(
-        "QWidget { background: #141b24; color: #c8d4e0; font-size: 14px; }"
-        "QComboBox { background: #1c2430; border: 1px solid #2a3644; border-radius: 3px;"
+        "QWidget { background: " CLR_PANEL "; color: " CLR_TEXT "; font-size: 14px; }"
+        "QComboBox { background: " CLR_FIELD "; border: 1px solid " CLR_LINE "; border-radius: 3px;"
         " padding: 4px 8px; }"
-        "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
-        " selection-background-color: #2a3644; }"
+        "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+        " selection-background-color: " CLR_LINE "; }"
         "QCheckBox { spacing: 8px; }"
         "QCheckBox::indicator { width: 17px; height: 17px; }"
-        "QLineEdit { background: #1c2430; border: 1px solid #2a3644; border-radius: 3px;"
+        "QLineEdit { background: " CLR_FIELD "; border: 1px solid " CLR_LINE "; border-radius: 3px;"
         " padding: 4px 8px; }"
-        "QSlider::groove:horizontal { height: 6px; background: #2a3644; border-radius: 3px; }"
-        "QSlider::handle:horizontal { width: 18px; margin: -7px 0; border-radius: 9px;"
-        " background: #6aa5d8; }");
+        CSS_SLIDER_LARGE);
 
     auto* g = new QGridLayout(this);
     g->setContentsMargins(16, 14, 16, 14);
@@ -303,7 +302,7 @@ fill_ = new QCheckBox("Fill spectrum", this);
     // layout is built; DISPLAY itself always stays.
     sideHost_ = new QWidget;
     sideHost_->setStyleSheet(
-        "QWidget { background: #141b24; color: #c8d4e0; font-size: 12px; }");
+        "QWidget { background: " CLR_PANEL "; color: " CLR_TEXT "; font-size: 12px; }");
     auto* sideLay = new QVBoxLayout(sideHost_);
     sideLay->setContentsMargins(14, 10, 14, 12);
     sideLay->setSpacing(8);
@@ -311,7 +310,7 @@ fill_ = new QCheckBox("Fill spectrum", this);
     sideLay->addWidget(sideCap);
     auto* sideNote = new QLabel("Untick a button to keep it out of the sidebar.\n"
                                 "A box's button takes its box along.", sideHost_);
-    sideNote->setStyleSheet("color: #8fa3b8;");
+    sideNote->setStyleSheet("color: " CLR_LABEL ";");
     sideLay->addWidget(sideNote);
     sideGrid_ = new QGridLayout;
     sideGrid_->setHorizontalSpacing(14);

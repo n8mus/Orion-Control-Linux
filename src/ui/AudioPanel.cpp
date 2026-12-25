@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/AudioPanel.h"
 
 #include <QGridLayout>
@@ -12,7 +13,7 @@ namespace ttc {
 namespace {
 QLabel* caption(const QString& text, QWidget* parent) {
     auto* l = new QLabel(text, parent);
-    l->setStyleSheet("color: #8fa3b8; font-size: 10px; font-weight: bold;");
+    l->setStyleSheet("color: " CLR_LABEL "; font-size: 10px; font-weight: bold;");
     return l;
 }
 constexpr char kColLetter[3] = {'M', 'S', 'B'};    // A / B / A+B columns
@@ -34,17 +35,15 @@ QToolButton* AudioPanel::cell(const QString& tip) {
 // background, 11 px buttons, 10 px captions.
 AudioPanel::AudioPanel(QWidget* parent) : QWidget(parent) {
     setStyleSheet(
-        "QWidget { background: transparent; color: #c8d4e0; font-size: 11px; }"
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #c8d4e0; font-size: 11px; }"
-        "QToolButton:hover { border-color: #4a5a6e; }"
+        "QWidget { background: transparent; color: " CLR_TEXT "; font-size: 11px; }"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_TEXT "; font-size: 11px; }"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
         // Routing cells: A green, B blue, A+B teal — the console's VFO colors.
         "QToolButton[accent=\"a\"]:checked { background: #1f7a45; border-color: #3ecf7a; color: #eafff2; }"
-        "QToolButton[accent=\"b\"]:checked { background: #2f6d9e; border-color: #5db2f0; color: #eaf6ff; }"
+        "QToolButton[accent=\"b\"]:checked { background: #2f6d9e; border-color: " CLR_ACCENT "; color: #eaf6ff; }"
         "QToolButton[accent=\"ab\"]:checked { background: #2f7d7d; border-color: #4ad0d0; color: #eafcfc; }"
-        "QSlider::groove:horizontal { height: 4px; background: #2a3644; border-radius: 2px; }"
-        "QSlider::handle:horizontal { width: 12px; margin: -5px 0; border-radius: 6px;"
-        " background: #6aa5d8; }");
+        CSS_SLIDER_SMALL);
 
     auto* g = new QGridLayout(this);
     g->setContentsMargins(8, 6, 8, 8);

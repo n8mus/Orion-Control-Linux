@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "ui/Theme.h"
 #include <QFont>
 #include <QPainter>
 #include <QWidget>
@@ -32,16 +33,16 @@ protected:
         p.fillRect(rect(), QColor("#0e141b"));
         const int w = width(), h = height() - 24;
         const int bw = std::max(6, (w - 18) / 2);
-        const QColor on = open_ ? QColor("#82de8c") : QColor("#6aa5d8");
+        const QColor on = open_ ? QColor("#82de8c") : QColor(CLR_HANDLE);
         const auto bar = [&](int x, float v) {
             const int bh = int(std::clamp(v, 0.0f, 1.0f) * (h - 4));
             p.fillRect(x, 2 + (h - 4 - bh), bw, bh, on);
-            p.setPen(QColor("#2a3644"));
+            p.setPen(QColor(CLR_LINE));
             p.drawRect(x, 2, bw, h - 4);
         };
         bar(6, m_);
         bar(12 + bw, s_);
-        p.setPen(QColor("#8798a8"));
+        p.setPen(QColor(CLR_HINT));
         QFont f = p.font();
         f.setPointSize(8);
         p.setFont(f);

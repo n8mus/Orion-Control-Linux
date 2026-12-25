@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "contest/ContestEngine.h"
 
 #include <QRegularExpression>
@@ -432,7 +433,7 @@ QList<MultGridRow> multGrid(const QSet<QString>& multKeys, bool allCqZones) {
     QList<MultGridRow> out = rows.values();
     // Kinds together; zones numerically, everything else alphabetically.
     std::sort(out.begin(), out.end(), [](const MultGridRow& a, const MultGridRow& b) {
-        if (a.kind != b.kind) return a.kind > b.kind;   // Z before C before ""
+        if (a.kind != b.kind) return a.kind > b.kind;   // Z before C before
         bool okA = false, okB = false;
         const int na = a.value.toInt(&okA), nb = b.value.toInt(&okB);
         if (okA && okB) return na < nb;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "cw/CwDeck.h"
 
 #include <QAbstractButton>
@@ -38,7 +39,7 @@
 namespace ttc {
 
 namespace {
-const char* kCap = "color:#8798a8; font-size:10px;";
+const char* kCap = CSS_HINT;
 // The band map's worked-before ramp, as the LOG window paints it.
 const char* statusColor(QChar st) {
     switch (st.toLatin1()) {
@@ -130,7 +131,7 @@ void CwDeck::buildUi() {
         auto* clr = new QPushButton("clear", this);
         clr->setFlat(true);
         clr->setFocusPolicy(Qt::NoFocus);
-        clr->setStyleSheet("color:#8798a8; font-size:10px; border:0;");
+        clr->setStyleSheet(CSS_HINT " border:0;");
         clr->setCursor(Qt::PointingHandCursor);
         trow->addWidget(clr);
         box->addLayout(trow);
@@ -138,9 +139,9 @@ void CwDeck::buildUi() {
         read_->setReadOnly(true);
         read_->setMaximumBlockCount(200);
         read_->setObjectName("cwRead");
-        read_->setStyleSheet("QPlainTextEdit#cwRead { background:#2b5c8a;"
-                             " color:#ffffff; border:1px solid #3d7ab6;"
-                             " selection-background-color:#1c2430; }");
+        read_->setStyleSheet("QPlainTextEdit#cwRead { background:" CLR_LIT ";"
+                             " color:#ffffff; border:1px solid " CLR_LIT_EDGE ";"
+                             " selection-background-color:" CLR_FIELD "; }");
         read_->setMinimumWidth(120);
         read_->setToolTip("Decoded CW. Double-click a call to work it ·"
                           " right-click: text size");
@@ -215,8 +216,8 @@ void CwDeck::buildUi() {
         r1->addWidget(zb);
         auto* logBtn = new QPushButton("LOG IT", this);
         logBtn->setFocusPolicy(Qt::NoFocus);
-        logBtn->setStyleSheet("QPushButton { background:#2b5c8a; color:#ffffff;"
-                              " border:1px solid #5db2f0; font-weight:bold;"
+        logBtn->setStyleSheet("QPushButton { background:" CLR_LIT "; color:#ffffff;"
+                              " border:1px solid " CLR_ACCENT "; font-weight:bold;"
                               " padding:2px 8px; }");
         logBtn->setToolTip("Log the QSO to the station log: call, both reports,"
                            " name,\ndial, mode and UTC now. Name/QTH/grid fill"
@@ -233,7 +234,7 @@ void CwDeck::buildUi() {
         auto* r2 = new QHBoxLayout;
         r2->setSpacing(4);
         info_ = new QLabel(this);
-        info_->setStyleSheet("color:#c8d4e0; font-size:11px;");
+        info_->setStyleSheet("color:" CLR_TEXT "; font-size:11px;");
         info_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         r2->addWidget(info_, 1);
         auto* spot = new QPushButton("Spot", this);
@@ -410,7 +411,7 @@ void CwDeck::buildUi() {
         r8->setSpacing(6);
         rxInfo_ = new QLabel(this);
         rxInfo_->setTextFormat(Qt::RichText);
-        rxInfo_->setStyleSheet("color:#6aa5d8; font-size:11px;");
+        rxInfo_->setStyleSheet("color:" CLR_HANDLE "; font-size:11px;");
         // FIXED at the widest text it ever shows: the Hz readout changes
         // length as the tone wanders, and a label that re-negotiates its
         // width bounces the whole row (operator, 2026-11-02).
@@ -456,9 +457,9 @@ void CwDeck::buildUi() {
         box->addLayout(thdr);
         type_ = new QPlainTextEdit(this);
         type_->setObjectName("cwType");
-        type_->setStyleSheet("QPlainTextEdit#cwType { background:#2b5c8a;"
-                             " color:#ffffff; border:1px solid #3d7ab6;"
-                             " selection-background-color:#1c2430; }");
+        type_->setStyleSheet("QPlainTextEdit#cwType { background:" CLR_LIT ";"
+                             " color:#ffffff; border:1px solid " CLR_LIT_EDGE ";"
+                             " selection-background-color:" CLR_FIELD "; }");
         type_->setMaximumBlockCount(100);
         type_->setMinimumWidth(120);
         type_->setToolTip("Type CW; Enter keys the line and keeps it as "
@@ -971,7 +972,7 @@ void CwDeck::addPopout(const QString& key, const QString& title,
     pop->setFlat(true);
     pop->setFocusPolicy(Qt::NoFocus);
     pop->setCursor(Qt::PointingHandCursor);
-    pop->setStyleSheet("color:#8798a8; font-size:11px; border:0;");
+    pop->setStyleSheet("color:" CLR_HINT "; font-size:11px; border:0;");
     pop->setToolTip("Pop out as its own window; closing it returns it");
     connect(pop, &QPushButton::clicked, this, [this, key] { floatPane(key); });
     headerRow->addWidget(pop);

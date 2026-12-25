@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/MeterHost.h"
 
 #include <QHBoxLayout>
@@ -22,10 +23,10 @@ namespace ttc {
 
 namespace {
 constexpr const char* kFaceBtn =
-    "QToolButton { background: #1c2430; color: #8fa3b8; border: 1px solid #2a3644;"
+    "QToolButton { background: " CLR_FIELD "; color: " CLR_LABEL "; border: 1px solid " CLR_LINE ";"
     " border-radius: 3px; font-size: 10px; font-weight: bold; padding: 2px 6px; }"
-    "QToolButton:hover { border-color: #4a5a6e; }"
-    "QToolButton:checked { background: #2b5c8a; color: #ffffff; border-color: #3d7ab6; }";
+    "QToolButton:hover { border-color: " CLR_HOVER "; }"
+    "QToolButton:checked { background: " CLR_LIT "; color: #ffffff; border-color: " CLR_LIT_EDGE "; }";
 // The Orion's S9 is -73 dBm (the S-meter convention their arc is drawn on).
 constexpr double kS9Dbm = -73.0;
 }  // namespace

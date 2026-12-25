@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/ControlPanel.h"
 #include "ui/ClockText.h"
 #include "app/Bands.h"
@@ -49,21 +50,18 @@ QGroupBox* makeGroup(const QString& title) {
 ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     setFixedWidth(200);
     // Flex-ish dark theme; keep it on the panel so the app-wide palette is untouched.
-    setStyleSheet(R"(
-        ControlPanel { background: #10151c; }
-        QGroupBox { color: #8fa3b8; border: none; margin-top: 14px;
-                    font-size: 10px; font-weight: bold; }
-        QGroupBox::title { subcontrol-origin: margin; left: 4px; }
-        QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;
-                      border-radius: 3px; font-size: 11px; }
-        QPushButton:hover { background: #26303e; }
-        QPushButton:checked { background: #2b5c8a; color: #ffffff;
-                              border-color: #3f7cb4; }
-        QLabel { color: #c8d4e0; font-size: 11px; }
-        QSlider::groove:horizontal { height: 4px; background: #2a3644; border-radius: 2px; }
-        QSlider::handle:horizontal { width: 12px; margin: -5px 0; border-radius: 6px;
-                                     background: #6aa5d8; }
-    )");
+    setStyleSheet(
+        "ControlPanel { background: #10151c; }"
+        "QGroupBox { color: " CLR_LABEL "; border: none; margin-top: 14px;"
+        " font-size: 10px; font-weight: bold; }"
+        "QGroupBox::title { subcontrol-origin: margin; left: 4px; }"
+        "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; font-size: 11px; }"
+        "QPushButton:hover { background: #26303e; }"
+        "QPushButton:checked { background: " CLR_LIT "; color: #ffffff;"
+        " border-color: #3f7cb4; }"
+        "QLabel { color: " CLR_TEXT "; font-size: 11px; }"
+        CSS_SLIDER_SMALL);
     setAutoFillBackground(true);
     QPalette pal = palette();
     pal.setColor(QPalette::Window, QColor(0x10, 0x15, 0x1c));
@@ -435,7 +433,7 @@ constexpr int kClockUtcPx = 20, kClockLocPx = 14, kClockWxPx = 14;   // top-deck
 
 void ControlPanel::setClockLarge(bool large) {
     clockUtc_->setLook(QColor(0xff, 0xd2, 0x3c), large ? kClockUtcPx : 13);
-    clockLoc_->setLook(QColor(0x8f, 0xa3, 0xb8), large ? kClockLocPx : 12);
+    clockLoc_->setLook(QColor(CLR_LABEL), large ? kClockLocPx : 12);
     clockWxPx_ = large ? kClockWxPx : 12;
     clockWx_->setLook(clockWxColor_, clockWxPx_);
 }
@@ -672,7 +670,7 @@ void ControlPanel::showPbt(int pbtHz) {
     }
     pbtVal_->setText(QString("%1%2 Hz").arg(pbtHz > 0 ? "+" : "").arg(pbtHz));
     // Make an off-center passband visible at a glance.
-    pbtVal_->setStyleSheet(pbtHz == 0 ? "color: #c8d4e0;" : "color: #f0b040;");
+    pbtVal_->setStyleSheet(pbtHz == 0 ? "color: " CLR_TEXT ";" : "color: #f0b040;");
 }
 
 void ControlPanel::setReducedCatSet(bool reduced) {

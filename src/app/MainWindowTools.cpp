@@ -3,6 +3,7 @@
 // Each runs once from the MainWindow constructor; new tools get a new
 // function here (and a one-line call there) — buttons go on topLay2_,
 // never the first deck, or the window minimum outgrows the screen.
+#include "ui/Theme.h"
 #include "app/MainWindow.h"
 #include <QAbstractSpinBox>
 #include <QAbstractSlider>
@@ -1463,7 +1464,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
         "your own receiver becomes a spotting node.");
     skimStatus_ = new QLabel(skimMenu);
     skimStatus_->setTextFormat(Qt::RichText);
-    skimStatus_->setStyleSheet("QLabel { background: #141b24; color: #c8d4e0;"
+    skimStatus_->setStyleSheet("QLabel { background: " CLR_PANEL "; color: " CLR_TEXT ";"
                                " padding: 8px 12px; }");
     auto* skimStatAct = new QWidgetAction(skimMenu);
     skimStatAct->setDefaultWidget(skimStatus_);
@@ -1516,7 +1517,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
         const auto info = skim_->channelInfo();
         int busy = 0;
         for (const auto& c : info) if (c.active) ++busy;
-        h += QString("<span style='color:#8fa3b8;'>  kHz      WPM CALL     "
+        h += QString("<span style='color:" CLR_LABEL ";'>  kHz      WPM CALL     "
                      "DECODE        %1 of %2 busy</span>\n")
                  .arg(busy).arg(info.size());
         constexpr int kRows = 24;
@@ -1524,7 +1525,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
         for (const auto& c : info) {
             if (!c.active) continue;
             if (rows == kRows - 1 && busy > kRows) {
-                h += QString("<span style='color:#8fa3b8;'>  … %1 more — "
+                h += QString("<span style='color:" CLR_LABEL ";'>  … %1 more — "
                              "Band map shows all</span>\n").arg(busy - rows);
                 ++rows;
                 break;
@@ -1534,7 +1535,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
                      .arg(c.hz / 1000.0, -8, 'f', 1)
                      .arg(c.wpm > 0 ? QString::number(c.wpm) : QString("--"), 3)
                      .arg(c.call.isEmpty()
-                              ? QString("<span style='color:#4a5a6e;'>?"
+                              ? QString("<span style='color:" CLR_HOVER ";'>?"
                                         "       </span>")
                               : QString("<span style='color:#cd8cff;'>%1</span>")
                                     .arg(c.call.leftJustified(8)),
@@ -1542,7 +1543,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
                      .arg(c.text.toHtmlEscaped());
         }
         for (; rows < kRows; ++rows)
-            h += "<span style='color:#4a5a6e;'>  —</span>\n";
+            h += "<span style='color:" CLR_HOVER ";'>  —</span>\n";
         // The RTTY skimmer's own block, only while it is switched on.
         if (rttySkim_->enabled()) {
             const auto r = rttySkim_->reach();
@@ -1574,7 +1575,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
             for (const auto& c : rinfo) {
                 if (!c.active) continue;
                 if (rrows == kRttyRows - 1 && rbusy > kRttyRows) {
-                    h += QString("<span style='color:#8fa3b8;'>  … %1 more"
+                    h += QString("<span style='color:" CLR_LABEL ";'>  … %1 more"
                                  "</span>\n").arg(rbusy - rrows);
                     ++rrows;
                     break;
@@ -1583,7 +1584,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
                 h += QString("  %1     %2 %3\n")
                          .arg(c.hz / 1000.0, -8, 'f', 1)
                          .arg(c.call.isEmpty()
-                                  ? QString("<span style='color:#4a5a6e;'>?"
+                                  ? QString("<span style='color:" CLR_HOVER ";'>?"
                                             "       </span>")
                                   : QString("<span style='color:#f07878;'>%1</span>")
                                         .arg(c.call.leftJustified(8)),
@@ -1591,7 +1592,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
                          .arg(c.text.toHtmlEscaped());
             }
             for (; rrows < kRttyRows; ++rrows)
-                h += "<span style='color:#4a5a6e;'>  —</span>\n";
+                h += "<span style='color:" CLR_HOVER ";'>  —</span>\n";
         }
         h += "</pre>";
         skimStatus_->setText(h);
@@ -1839,11 +1840,11 @@ void MainWindow::setupRotorUi() {
     rotMenu->addSeparator();
     auto* rotW = new QWidget;
     rotW->setStyleSheet(
-        "QWidget { background: #141b24; color: #c8d4e0; font-size: 13px; }"
-        "QLabel { color: #8fa3b8; font-weight: bold; font-size: 12px; }"
-        "QSpinBox { background: #1c2430; color: #c8d4e0; border: 1px solid"
-        " #2a3644; border-radius: 3px; padding: 2px 6px; }"
-        "QPushButton { background: #2f6d9e; border: 1px solid #5db2f0;"
+        "QWidget { background: " CLR_PANEL "; color: " CLR_TEXT "; font-size: 13px; }"
+        "QLabel { color: " CLR_LABEL "; font-weight: bold; font-size: 12px; }"
+        "QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid"
+        " " CLR_LINE "; border-radius: 3px; padding: 2px 6px; }"
+        "QPushButton { background: #2f6d9e; border: 1px solid " CLR_ACCENT ";"
         " border-radius: 3px; padding: 5px 14px; font-weight: bold; }"
         "QPushButton:hover { background: #3a7fb5; }"
         "QPushButton#stop { background: #8a2727; border-color: #e05d5d; }");
@@ -2395,7 +2396,7 @@ void MainWindow::setupWinlinkUi(QMenu* menu) {
         pat_.setEnabled(on);
     });
     wlLabel_ = new QLabel(this);
-    wlLabel_->setStyleSheet("QLabel { color: #e8b04a; font-weight: bold; padding: 0 6px; }");
+    wlLabel_->setStyleSheet("QLabel { color: " CLR_AMBER "; font-weight: bold; padding: 0 6px; }");
     wlLabel_->hide();
     statusBar()->addPermanentWidget(wlLabel_);
     connect(&pat_, &PatMonitor::sessionChanged, this, &MainWindow::onWinlinkSession);

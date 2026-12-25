@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/OnlineLogsDialog.h"
 
 #include <QCheckBox>
@@ -22,8 +23,8 @@ namespace ttc {
 
 namespace {
 const char* kEditBase =
-    "QLineEdit { background: #1c2430; color: #cfe0b9; border: 1px solid"
-    " #3a4a5e; border-radius: 3px; padding: 5px 8px; font-size: 13px;"
+    "QLineEdit { background: " CLR_FIELD "; color: #cfe0b9; border: 1px solid"
+    " " CLR_EDGE "; border-radius: 3px; padding: 5px 8px; font-size: 13px;"
     " font-family: monospace; }";
 const char* kEditMissing =
     "QLineEdit { background: #33201c; color: #ffb0a4; border: 1px solid"
@@ -39,13 +40,13 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
     // fits whatever font metrics the platform brings (a 1010 px pin tuned
     // on Windows squeezed every label on Linux until they clipped).
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 14px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 14px; }"
         "QLabel { color: #b8c8d8; font-size: 13px; }"
         "QCheckBox::indicator { width: 17px; height: 17px; }"
-        "QPushButton { background: #24303e; color: #dde7f0; border: 1px"
-        " solid #3a4a5e; border-radius: 3px; padding: 6px 10px;"
+        "QPushButton { background: #24303e; color: " CLR_BRIGHT "; border: 1px"
+        " solid " CLR_EDGE "; border-radius: 3px; padding: 6px 10px;"
         " font-size: 12px; font-weight: bold; min-width: 104px; }"
-        "QPushButton:hover { border-color: #6aa5d8; }");
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }");
 
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(16, 12, 16, 12);

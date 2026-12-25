@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/SmithChartWidget.h"
 
 #include <QDateTime>
@@ -151,7 +152,7 @@ int SmithChartWidget::nearestPoint(const QPointF& pos) const {
 
 void SmithChartWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), QColor(0x14, 0x1b, 0x24));
+    p.fillRect(rect(), QColor(CLR_PANEL));
     const double margin = 48;
     const double R = std::min(width(), height()) / 2.0 - margin;
     if (R < 80) return;

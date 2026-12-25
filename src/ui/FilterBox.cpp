@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/FilterBox.h"
 
 #include <QHBoxLayout>
@@ -30,10 +31,10 @@ QVector<int> FilterBox::presetsFor(Mode m) {
 
 FilterBox::FilterBox(QWidget* parent) : QWidget(parent) {
     setStyleSheet(
-        "QWidget { background: transparent; color: #c8d4e0; font-size: 11px; }"
-        "QPushButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #c8d4e0; font-size: 11px; padding: 0; }"
-        "QPushButton:hover { border-color: #4a5a6e; }"
+        "QWidget { background: transparent; color: " CLR_TEXT "; font-size: 11px; }"
+        "QPushButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_TEXT "; font-size: 11px; padding: 0; }"
+        "QPushButton:hover { border-color: " CLR_HOVER "; }"
         "QPushButton:checked { background: #2a5d9f; border-color: #4a8adf; color: white; }"
         "QPushButton:disabled { color: #4a5663; }");
     auto* v = new QVBoxLayout(this);
@@ -41,7 +42,7 @@ FilterBox::FilterBox(QWidget* parent) : QWidget(parent) {
     v->setSpacing(5);
     auto* head = new QHBoxLayout;
     readout_ = new QLabel;
-    readout_->setStyleSheet("color: #8fa3b8; font-size: 10px; font-weight: bold;");
+    readout_->setStyleSheet("color: " CLR_LABEL "; font-size: 10px; font-weight: bold;");
     pbtBtn_ = new QPushButton("CENTER");
     pbtBtn_->setFocusPolicy(Qt::NoFocus);
     pbtBtn_->setFixedHeight(22);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/FreeDvWindow.h"
 
 #include <QCheckBox>
@@ -31,24 +32,24 @@ namespace ttc {
 
 namespace {
 const char* kStyle =
-    "QDialog { background: #141b24; }"
-    "QLabel { color: #8fa3b8; font-size: 12px; }"
-    "QCheckBox { color: #c8d4e0; }"
-    "QGroupBox { color: #e8b04a; font-weight: bold; border: 1px solid #2a3644;"
+    "QDialog { background: " CLR_PANEL "; }"
+    "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+    "QCheckBox { color: " CLR_TEXT "; }"
+    "QGroupBox { color: " CLR_AMBER "; font-weight: bold; border: 1px solid " CLR_LINE ";"
     " margin-top: 12px; padding-top: 6px; }"
     "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }"
-    "QComboBox, QPushButton, QLineEdit { background: #1c2430; color: #c8d4e0;"
-    " border: 1px solid #2a3644; padding: 3px 8px; }"
-    "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
-    " selection-background-color: #2b5c8a; }"
-    "QTableWidget { background: #0b1016; color: #c8d4e0; gridline-color: #1c2430;"
-    " selection-background-color: #2b5c8a; border: 1px solid #2a3644; }"
-    "QHeaderView::section { background: #1c2430; color: #8fa3b8; border: 0;"
+    "QComboBox, QPushButton, QLineEdit { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+    " border: 1px solid " CLR_LINE "; padding: 3px 8px; }"
+    "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+    " selection-background-color: " CLR_LIT "; }"
+    "QTableWidget { background: #0b1016; color: " CLR_TEXT "; gridline-color: " CLR_FIELD ";"
+    " selection-background-color: " CLR_LIT "; border: 1px solid " CLR_LINE "; }"
+    "QHeaderView::section { background: " CLR_FIELD "; color: " CLR_LABEL "; border: 0;"
     " padding: 3px 6px; }"
-    "QProgressBar { background: #0b1016; border: 1px solid #2a3644; height: 12px;"
+    "QProgressBar { background: #0b1016; border: 1px solid " CLR_LINE "; height: 12px;"
     " text-align: center; color: transparent; }";
 const char* kBarGreen = "QProgressBar::chunk { background: #50c878; }";
-const char* kBarAmber = "QProgressBar::chunk { background: #e8b04a; }";
+const char* kBarAmber = "QProgressBar::chunk { background: " CLR_AMBER "; }";
 QString callColor(char st) {
     switch (st) {
     case 'N': return "#ff5c46";
@@ -102,7 +103,7 @@ FreeDvWindow::FreeDvWindow(QWidget* parent) : QDialog(parent) {
     trx_->setFixedWidth(48);
     strip->addWidget(trx_);
     last_ = new QLabel("heard: —", this);
-    last_->setStyleSheet("QLabel { color: #c8d4e0; font-size: 14px; }");
+    last_->setStyleSheet("QLabel { color: " CLR_TEXT "; font-size: 14px; }");
     strip->addWidget(last_, 1);
     strip->addWidget(new QLabel("to radio", this));
     modem_ = new QProgressBar(this);
@@ -196,7 +197,7 @@ FreeDvWindow::FreeDvWindow(QWidget* parent) : QDialog(parent) {
     auto* tl = new QVBoxLayout(top);
     tl->setContentsMargins(0, 0, 0, 0);
     auto* tbar = new QHBoxLayout;
-    auto* tlab = new QLabel("<b style='color:#e8b04a'>STATIONS ON FREEDV</b> — double-click to "
+    auto* tlab = new QLabel("<b style='color:" CLR_AMBER "'>STATIONS ON FREEDV</b> — double-click to "
                             "QSY, right-click for more", top);
     tlab->setTextFormat(Qt::RichText);
     tbar->addWidget(tlab);
@@ -231,7 +232,7 @@ FreeDvWindow::FreeDvWindow(QWidget* parent) : QDialog(parent) {
     auto* bl = new QVBoxLayout(bot);
     bl->setContentsMargins(0, 0, 0, 0);
     auto* hbar = new QHBoxLayout;
-    auto* hlab = new QLabel("<b style='color:#e8b04a'>HEARD</b> — callsigns from the end of "
+    auto* hlab = new QLabel("<b style='color:" CLR_AMBER "'>HEARD</b> — callsigns from the end of "
                             "each over, this session", bot);
     hlab->setTextFormat(Qt::RichText);
     hbar->addWidget(hlab);
@@ -370,7 +371,7 @@ void FreeDvWindow::setStatus(const Status& s) {
     mic_->setStyleSheet(micBar);
     if (s.micDb <= -119.f) {
         micText_->setText("— (not transmitting RADE)");
-        micText_->setStyleSheet("QLabel { color: #8fa3b8; }");
+        micText_->setStyleSheet("QLabel { color: " CLR_LABEL "; }");
     } else if (clipTicks_ > 0) {
         --clipTicks_;
         micText_->setText(QString("CLIPPING — mic gain down (%1 dB)").arg(micHold_, 0, 'f', 0));
@@ -379,7 +380,7 @@ void FreeDvWindow::setStatus(const Status& s) {
         micText_->setText(micHold_ >= -6.f ? QString("hot, %1 dB").arg(micHold_, 0, 'f', 0)
                           : micHold_ >= -20.f ? QString("good, %1 dB").arg(micHold_, 0, 'f', 0)
                                               : QString("low, %1 dB").arg(micHold_, 0, 'f', 0));
-        micText_->setStyleSheet(micHold_ >= -6.f ? "QLabel { color: #e8b04a; }"
+        micText_->setStyleSheet(micHold_ >= -6.f ? "QLabel { color: " CLR_AMBER "; }"
                                                  : "QLabel { color: #a8f0c0; }");
     }
     modem_->setValue(int(std::clamp(s.modemOutDb, -40.f, 0.f)));
@@ -462,7 +463,7 @@ void FreeDvWindow::rebuild() {
         table_->setItem(r, cAz, az);
         auto* k = item(QString::number(s.hz / 1000.0, 'f', 1), Qt::AlignRight | Qt::AlignVCenter);
         k->setData(Qt::UserRole, s.hz);
-        if (std::llabs(s.hz - dialHz_) < 500) k->setForeground(QColor("#e8b04a"));   // you're there
+        if (std::llabs(s.hz - dialHz_) < 500) k->setForeground(QColor(CLR_AMBER));   // you're there
         table_->setItem(r, cKhz, k);
         table_->setItem(r, cMode, item(s.mode));
         auto* stt = item(s.transmitting ? QStringLiteral("ON AIR")

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/SkimmerWindow.h"
 #include "cw/SkimmerEngine.h"
 
@@ -19,12 +20,12 @@ SkimmerWindow::SkimmerWindow(
     setWindowTitle("SKIM — band map");
     resize(420, 480);
     setStyleSheet(
-        "QDialog { background: #141b24; }"
-        "QLabel { color: #8fa3b8; font-size: 12px; }"
-        "QTableWidget { background: #0b1016; color: #c8d4e0; border: 1px"
-        " solid #2a3644; font-family: monospace; font-size: 13px;"
-        " gridline-color: #1c2430; }"
-        "QHeaderView::section { background: #1c2430; color: #8fa3b8;"
+        "QDialog { background: " CLR_PANEL "; }"
+        "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+        "QTableWidget { background: #0b1016; color: " CLR_TEXT "; border: 1px"
+        " solid " CLR_LINE "; font-family: monospace; font-size: 13px;"
+        " gridline-color: " CLR_FIELD "; }"
+        "QHeaderView::section { background: " CLR_FIELD "; color: " CLR_LABEL ";"
         " border: none; padding: 3px 8px; font-weight: bold; }");
     auto* lay = new QVBoxLayout(this);
     lay->setContentsMargins(10, 8, 10, 8);

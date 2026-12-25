@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/CopyAssistWindow.h"
 
 #include <QCheckBox>
@@ -17,13 +18,13 @@ namespace ttc {
 
 namespace {
 const char* kStyle =
-    "QDialog { background: #141b24; }"
-    "QLabel { color: #8fa3b8; font-size: 12px; }"
-    "QCheckBox { color: #e8b04a; font-weight: bold; }"
-    "QSpinBox { background: #1c2430; color: #c8d4e0; }"
-    "QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;"
+    "QDialog { background: " CLR_PANEL "; }"
+    "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+    "QCheckBox { color: " CLR_AMBER "; font-weight: bold; }"
+    "QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; }"
+    "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
     " padding: 3px 8px; }"
-    "QTextBrowser { background: #0b1016; color: #c8d4e0; border: 1px solid #2a3644;"
+    "QTextBrowser { background: #0b1016; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
     " font-size: 13px; }";
 
 QString confColor(float c) {

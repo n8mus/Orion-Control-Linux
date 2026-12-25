@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/QsoEditDialog.h"
 
 #include <QDialogButtonBox>
@@ -22,14 +23,14 @@ QsoEditDialog::QsoEditDialog(const Qso& q, const CtyLookup* cty,
     : QDialog(parent), cty_(cty), orig_(q), cqz_(q.cqz), ituz_(q.ituz) {
     setWindowTitle("Edit QSO — " + q.call);
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 14px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 14px; }"
         "QLabel { color: #b8c8d8; font-size: 13px; }"
-        "QLineEdit { background: #1c2430; color: #eef4e2; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 4px 8px; font-size: 14px; }"
-        "QPushButton { background: #24303e; color: #dde7f0; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 6px 14px; font-size: 13px;"
+        "QLineEdit { background: " CLR_FIELD "; color: #eef4e2; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 4px 8px; font-size: 14px; }"
+        "QPushButton { background: #24303e; color: " CLR_BRIGHT "; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 6px 14px; font-size: 13px;"
         " font-weight: bold; }"
-        "QPushButton:hover { border-color: #6aa5d8; }");
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }");
     auto* v = new QVBoxLayout(this);
     auto* form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight);

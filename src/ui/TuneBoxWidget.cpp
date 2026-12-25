@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/TuneBoxWidget.h"
 
 #include <QComboBox>
@@ -23,10 +24,10 @@ TuneBoxWidget::TuneBoxWidget(QWidget* parent) : QWidget(parent) {
     combo_->setToolTip("Antenna the tuner settings are filed under\n"
                        "(remembered per band)");
     combo_->setStyleSheet(
-        "QComboBox { background: #1c2430; color: #5db2f0; font-weight: bold;"
-        " border: 1px solid #2a3644; border-radius: 3px; padding: 2px 8px; }"
-        "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
-        " selection-background-color: #2a3644; }");
+        "QComboBox { background: " CLR_FIELD "; color: " CLR_ACCENT "; font-weight: bold;"
+        " border: 1px solid " CLR_LINE "; border-radius: 3px; padding: 2px 8px; }"
+        "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+        " selection-background-color: " CLR_LINE "; }");
     combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo_->setMinimumContentsLength(8);
     connect(combo_, &QComboBox::activated, this, [this](int i) {
@@ -110,8 +111,8 @@ void TuneBoxWidget::paintEvent(QPaintEvent*) {
                  cExact(160, 215, 255);
     const int lineH = fm.height() + 3;
     const QRect card = rect().adjusted(kOuter, kOuter + comboBand(), -kOuter, -kOuter);
-    p.fillRect(card, QColor(0x1c, 0x24, 0x30));
-    p.setPen(QColor(0x2a, 0x36, 0x44));
+    p.fillRect(card, QColor(CLR_FIELD));
+    p.setPen(QColor(CLR_LINE));
     p.drawRect(card.adjusted(0, 0, -1, -1));
     const int x0 = card.left() + kPad, x1 = card.right() - kPad;
     const int labW = std::max(fm.horizontalAdvance("TUNER"),

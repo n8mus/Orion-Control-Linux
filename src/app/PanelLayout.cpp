@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "app/PanelLayout.h"
 
 #include <QBoxLayout>
@@ -170,7 +171,7 @@ void PanelLayout::buildBandFlyout(QWidget* controls) {
     pop->setAttribute(Qt::WA_StyledBackground, true);
     pop->setStyleSheet(cp->styleSheet() +
                        "QWidget#bandFlyout { background: #10151c;"
-                       " border: 1px solid #2a3644; }");
+                       " border: 1px solid " CLR_LINE "; }");
     pop->setObjectName("bandFlyout");
     auto* l = new QVBoxLayout(pop);
     l->setContentsMargins(8, 0, 8, 8);

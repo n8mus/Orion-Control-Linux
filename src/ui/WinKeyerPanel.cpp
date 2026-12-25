@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/WinKeyerPanel.h"
 #include "cw/WinKeyer.h"
 
@@ -34,32 +35,29 @@ namespace {
 // K1EL manual uses in its own tail-delay worked examples (p8).
 double ditMs(int wpm) { return 1200.0 / std::max(1, wpm); }
 
-const char* kPanelStyle = R"(
-    QDialog { background: #10151c; }
-    QWidget#wkPage { background: #10151c; }
-    QScrollArea { background: #10151c; border: none; }
-    QScrollBar:vertical { background: #10151c; width: 10px; }
-    QScrollBar::handle:vertical { background: #2a3644; border-radius: 5px;
-                                  min-height: 24px; }
-    QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
-    QGroupBox { color: #8fa3b8; border: 1px solid #2a3644; border-radius: 3px;
-                margin-top: 14px; font-size: 10px; font-weight: bold;
-                padding-top: 8px; }
-    QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 3px; }
-    QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;
-                  border-radius: 3px; font-size: 11px; padding: 3px 10px; }
-    QPushButton:hover { background: #26303e; }
-    QPushButton:disabled { color: #55616f; }
-    QLabel { color: #c8d4e0; font-size: 11px; }
-    QCheckBox { color: #c8d4e0; font-size: 11px; }
-    QComboBox, QSpinBox { background: #1c2430; color: #c8d4e0;
-                          border: 1px solid #2a3644; padding: 2px 6px;
-                          font-size: 11px; }
-    QSlider::groove:horizontal { height: 4px; background: #2a3644; border-radius: 2px; }
-    QSlider::handle:horizontal { width: 12px; margin: -5px 0; border-radius: 6px;
-                                 background: #6aa5d8; }
-    QSlider::handle:horizontal:disabled { background: #47525f; }
-)";
+const char* kPanelStyle =
+    "QDialog { background: #10151c; }"
+    "QWidget#wkPage { background: #10151c; }"
+    "QScrollArea { background: #10151c; border: none; }"
+    "QScrollBar:vertical { background: #10151c; width: 10px; }"
+    "QScrollBar::handle:vertical { background: " CLR_LINE "; border-radius: 5px;"
+    " min-height: 24px; }"
+    "QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"
+    "QGroupBox { color: " CLR_LABEL "; border: 1px solid " CLR_LINE "; border-radius: 3px;"
+    " margin-top: 14px; font-size: 10px; font-weight: bold;"
+    " padding-top: 8px; }"
+    "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 3px; }"
+    "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
+    " border-radius: 3px; font-size: 11px; padding: 3px 10px; }"
+    "QPushButton:hover { background: #26303e; }"
+    "QPushButton:disabled { color: #55616f; }"
+    "QLabel { color: " CLR_TEXT "; font-size: 11px; }"
+    "QCheckBox { color: " CLR_TEXT "; font-size: 11px; }"
+    "QComboBox, QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+    " border: 1px solid " CLR_LINE "; padding: 2px 6px;"
+    " font-size: 11px; }"
+    CSS_SLIDER_SMALL
+    "QSlider::handle:horizontal:disabled { background: #47525f; }";
 
 }  // namespace
 
@@ -132,9 +130,9 @@ void CwShapeWidget::paintEvent(QPaintEvent*) {
     };
     // Ghost first (factory timing), live on top.
     drawTrace(ghost, 46, 22, QColor(0x35, 0x42, 0x52), true);
-    drawTrace(live, 14, 24, QColor(0x6a, 0xa5, 0xd8), true);
+    drawTrace(live, 14, 24, QColor(CLR_HANDLE), true);
 
-    p.setPen(QColor(0x8f, 0xa3, 0xb8));
+    p.setPen(QColor(CLR_LABEL));
     QFont f = p.font();
     f.setPointSize(8);
     p.setFont(f);
@@ -170,7 +168,7 @@ WinKeyerPanel::WinKeyerPanel(WinKeyer* keyer, QWidget* parent)
     lay->setSpacing(6);
 
     fwLabel_ = new QLabel(this);
-    fwLabel_->setStyleSheet("QLabel { color: #8fa3b8; }");
+    fwLabel_->setStyleSheet("QLabel { color: " CLR_LABEL "; }");
     const int rev = wk_ ? wk_->firmwareRev() : -1;
     fwLabel_->setText(
         rev > 0 ? QString("WinKeyer %1 · firmware rev %2 · host mode %3")

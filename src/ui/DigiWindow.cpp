@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/DigiWindow.h"
 #include "net/FldigiClient.h"
 
@@ -16,13 +17,13 @@ DigiWindow::DigiWindow(FldigiClient* client, QWidget* parent)
     : QDialog(parent), fl_(client) {
     setWindowTitle("DIGI — fldigi link");
     setStyleSheet(
-        "QDialog { background: #141b24; }"
-        "QLabel { color: #8fa3b8; font-size: 12px; font-weight: bold; }"
-        "QCheckBox { color: #c8d4e0; font-size: 12px; }"
-        "QSpinBox { background: #1c2430; color: #c8d4e0; border: 1px solid"
-        " #2a3644; border-radius: 3px; padding: 2px 6px; }"
+        "QDialog { background: " CLR_PANEL "; }"
+        "QLabel { color: " CLR_LABEL "; font-size: 12px; font-weight: bold; }"
+        "QCheckBox { color: " CLR_TEXT "; font-size: 12px; }"
+        "QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid"
+        " " CLR_LINE "; border-radius: 3px; padding: 2px 6px; }"
         "QPlainTextEdit { background: #0b1016; color: #7fd4ff; border: 1px"
-        " solid #2a3644; border-radius: 3px; font-family: monospace;"
+        " solid " CLR_LINE "; border-radius: 3px; font-family: monospace;"
         " font-size: 13px; }");
     auto* g = new QGridLayout(this);
     g->setContentsMargins(12, 10, 12, 10);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/SetupDialog.h"
 
 #include <QCheckBox>
@@ -39,7 +40,7 @@ namespace {
 QLabel* section(const QString& text, QWidget* parent) {
     auto* l = new QLabel(text, parent);
     l->setStyleSheet(
-        "color: #6aa5d8; font-weight: bold; padding-top: 10px;");
+        "color: " CLR_HANDLE "; font-weight: bold; padding-top: 10px;");
     return l;
 }
 
@@ -70,31 +71,31 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
       radioConnected_(radioConnected) {
     setWindowTitle("Station setup");
     setStyleSheet(
-        "QDialog { background: #141b24; }"
+        "QDialog { background: " CLR_PANEL "; }"
         // The scrolled page is a plain QWidget, not the QDialog, so the
         // rule above misses it and it falls back to the light system
         // palette — light-gray labels on white (live-found). Name it and
         // paint it, and dress the scrollbar to match while we are here.
-        "#setupPage { background: #141b24; }"
-        "QScrollArea { background: #141b24; border: none; }"
-        "QScrollBar:vertical { background: #141b24; width: 12px;"
+        "#setupPage { background: " CLR_PANEL "; }"
+        "QScrollArea { background: " CLR_PANEL "; border: none; }"
+        "QScrollBar:vertical { background: " CLR_PANEL "; width: 12px;"
         " margin: 0; }"
-        "QScrollBar::handle:vertical { background: #2a3644;"
+        "QScrollBar::handle:vertical { background: " CLR_LINE ";"
         " border-radius: 5px; min-height: 28px; }"
-        "QScrollBar::handle:vertical:hover { background: #3a4a5e; }"
+        "QScrollBar::handle:vertical:hover { background: " CLR_EDGE "; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {"
         " height: 0; }"
         "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {"
-        " background: #141b24; }"
-        "QLabel { color: #c8d4e0; font-size: 14px; }"
-        "QLineEdit, QComboBox, QSpinBox { background: #1c2430; color: #c8d4e0;"
-        " border: 1px solid #2a3644; border-radius: 3px; padding: 4px 8px; }"
-        "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
-        " selection-background-color: #2a3644; }"
-        "QCheckBox { color: #c8d4e0; spacing: 8px; }"
-        "QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid"
-        " #2a3644; border-radius: 3px; padding: 5px 14px; }"
-        "QPushButton:hover { background: #2a3644; }");
+        " background: " CLR_PANEL "; }"
+        "QLabel { color: " CLR_TEXT "; font-size: 14px; }"
+        "QLineEdit, QComboBox, QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+        " border: 1px solid " CLR_LINE "; border-radius: 3px; padding: 4px 8px; }"
+        "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+        " selection-background-color: " CLR_LINE "; }"
+        "QCheckBox { color: " CLR_TEXT "; spacing: 8px; }"
+        "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid"
+        " " CLR_LINE "; border-radius: 3px; padding: 5px 14px; }"
+        "QPushButton:hover { background: " CLR_LINE "; }");
 
     QSettings s;
     // The form is taller than a 1080p screen once every section is in it,

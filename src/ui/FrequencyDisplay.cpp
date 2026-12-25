@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/FrequencyDisplay.h"
 
 #include <QLineEdit>
@@ -62,7 +63,7 @@ FrequencyDisplay::FrequencyDisplay(const QString& caption, const QColor& accent,
 
     edit_ = new QLineEdit(this);
     edit_->setAlignment(Qt::AlignCenter);
-    edit_->setStyleSheet("QLineEdit { background: #1c2430; color: #e8f0f8;"
+    edit_->setStyleSheet("QLineEdit { background: " CLR_FIELD "; color: #e8f0f8;"
                          " border: 1px solid #3f7cb4; font-size: 16px; }");
     edit_->hide();
     connect(edit_, &QLineEdit::returnPressed, this, &FrequencyDisplay::finishEdit);

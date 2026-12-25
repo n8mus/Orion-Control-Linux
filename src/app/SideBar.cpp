@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "app/SideBar.h"
 
 #include <QApplication>
@@ -85,7 +86,7 @@ SideBar::SideBar(QWidget* window, QWidget* parent, const QString& prefix,
     scroll_->setStyleSheet(
         "QScrollArea { background: transparent; }"
         "QScrollBar:vertical { background: #0c1016; width: 12px; }"
-        "QScrollBar::handle:vertical { background: #1c2430; border-radius: 4px; min-height: 20px; }"
+        "QScrollBar::handle:vertical { background: " CLR_FIELD "; border-radius: 4px; min-height: 20px; }"
         "QScrollBar::handle:vertical:hover { background: #4a6880; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }");
     stack_ = new BoxDropArea(this, nullptr);
@@ -97,7 +98,7 @@ SideBar::SideBar(QWidget* window, QWidget* parent, const QString& prefix,
     scroll_->setWidget(stack_);
     sideLay_->addWidget(scroll_, 1);
     dropLine_ = new QWidget(stack_);          // their 2 px accent line
-    dropLine_->setStyleSheet("background: #5db2f0;");
+    dropLine_->setStyleSheet("background: " CLR_ACCENT ";");
     dropLine_->hide();
 
     boxes_ = new ContainerManager(window, prefix_, this);

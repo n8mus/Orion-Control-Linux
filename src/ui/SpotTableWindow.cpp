@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/SpotTableWindow.h"
 
 #include <QDateTime>
@@ -68,16 +69,16 @@ SpotTableWindow::SpotTableWindow(LogbookIndex* idx, RotorLink* rotor,
     setWindowTitle("DX Cluster — spot table");
     resize(940, 480);
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 14px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 14px; }"
         "QLabel { color: #8fa2b5; font-size: 12px; }"
         "QPushButton { background: #24303e; color: #b8c8d8; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 4px 12px; font-size: 12px;"
+        " " CLR_EDGE "; border-radius: 3px; padding: 4px 12px; font-size: 12px;"
         " font-weight: bold; }"
-        "QPushButton:hover { border-color: #6aa5d8; }"
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }"
         "QPushButton:checked { background: #2b62c9; border-color: #3a73dd;"
         " color: #ffffff; }"
         "QTableWidget { background: #10161e; color: #c6d2df; border: 1px"
-        " solid #2a3644; font-size: 13px; gridline-color: #1a222c;"
+        " solid " CLR_LINE "; font-size: 13px; gridline-color: #1a222c;"
         " selection-background-color: #24406b; selection-color: #eef4f9; }"
         "QHeaderView::section { background: #1a222c; color: #8fa2b5;"
         " border: none; padding: 4px 6px; font-size: 11px; }");
@@ -171,7 +172,7 @@ SpotTableWindow::SpotTableWindow(LogbookIndex* idx, RotorLink* rotor,
         QAction* pick = m.exec(table_->viewport()->mapToGlobal(p));
         if (pick == a) {
             lookupCall_ = call.toUpper();
-            lookup_->setStyleSheet("color:#8798a8;");
+            lookup_->setStyleSheet("color:" CLR_HINT ";");
             lookup_->setText("QRZ: asking about " + call + " …");
             lookup_->show();
             emit qrzRequested(call);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include "ui/Theme.h"
 #include <QString>
 
 namespace ttc {
@@ -9,26 +10,26 @@ namespace ttc {
 inline QString darkDialogCss() {
     return QStringLiteral(
         "QDialog, QMessageBox { background: #11161d; }"
-        "QLabel, QCheckBox, QRadioButton, QGroupBox { color: #c8d4e0; }"
-        "QGroupBox { border: 1px solid #2a3644; margin-top: 8px; padding-top: 8px; }"
-        "QGroupBox::title { subcontrol-origin: margin; left: 8px; color: #8fa3b8; }"
+        "QLabel, QCheckBox, QRadioButton, QGroupBox { color: " CLR_TEXT "; }"
+        "QGroupBox { border: 1px solid " CLR_LINE "; margin-top: 8px; padding-top: 8px; }"
+        "QGroupBox::title { subcontrol-origin: margin; left: 8px; color: " CLR_LABEL "; }"
         "QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit,"
-        " QPlainTextEdit, QListWidget { background: #1c2430; color: #e8eef5;"
-        " border: 1px solid #2a3644; padding: 3px 6px;"
+        " QPlainTextEdit, QListWidget { background: " CLR_FIELD "; color: #e8eef5;"
+        " border: 1px solid " CLR_LINE "; padding: 3px 6px;"
         " selection-background-color: #3a4a5c; selection-color: #ffffff; }"
-        "QComboBox QAbstractItemView { background: #1c2430; color: #e8eef5;"
-        " selection-background-color: #2b5c8a; }"
-        "QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid"
-        " #2a3644; padding: 4px 10px; }"
+        "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: #e8eef5;"
+        " selection-background-color: " CLR_LIT "; }"
+        "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid"
+        " " CLR_LINE "; padding: 4px 10px; }"
         "QPushButton:hover { background: #243040; }"
-        "QPushButton:default { border-color: #2b5c8a; }"
+        "QPushButton:default { border-color: " CLR_LIT "; }"
         "QPushButton:disabled { color: #4a5868; }"
-        "QTableWidget { background: #0b1016; color: #c8d4e0; border: 1px"
-        " solid #2a3644; gridline-color: #1c2430;"
-        " selection-background-color: #2b5c8a; selection-color: #ffffff; }"
-        "QHeaderView::section { background: #1c2430; color: #8fa3b8;"
+        "QTableWidget { background: #0b1016; color: " CLR_TEXT "; border: 1px"
+        " solid " CLR_LINE "; gridline-color: " CLR_FIELD ";"
+        " selection-background-color: " CLR_LIT "; selection-color: #ffffff; }"
+        "QHeaderView::section { background: " CLR_FIELD "; color: " CLR_LABEL ";"
         " border: none; padding: 3px 8px; font-weight: bold; }"
-        "QTableCornerButton::section { background: #1c2430; border: none; }");
+        "QTableCornerButton::section { background: " CLR_FIELD "; border: none; }");
 }
 
 } // namespace ttc

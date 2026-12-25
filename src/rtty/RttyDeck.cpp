@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "rtty/RttyDeck.h"
 #include "ui/DarkDialog.h"
 
@@ -42,7 +43,7 @@
 namespace ttc {
 
 namespace {
-const char* kCap = "color:#8798a8; font-size:10px;";
+const char* kCap = CSS_HINT;
 const char* statusColor(QChar st) {
     switch (st.toLatin1()) {
         case 'N': return "#ff5c46";
@@ -149,7 +150,7 @@ void RttyDeck::buildUi() {
         auto* clr = new QPushButton("clear", this);
         clr->setFlat(true);
         clr->setFocusPolicy(Qt::NoFocus);
-        clr->setStyleSheet("color:#8798a8; font-size:10px; border:0;");
+        clr->setStyleSheet(CSS_HINT " border:0;");
         clr->setCursor(Qt::PointingHandCursor);
         trow->addWidget(clr);
         box->addLayout(trow);
@@ -159,9 +160,9 @@ void RttyDeck::buildUi() {
         read_->setReadOnly(true);
         read_->setMaximumBlockCount(300);
         read_->setObjectName("rttyRead");
-        read_->setStyleSheet("QPlainTextEdit#rttyRead { background:#2b5c8a;"
-                             " color:#ffffff; border:1px solid #3d7ab6;"
-                             " selection-background-color:#1c2430; }");
+        read_->setStyleSheet("QPlainTextEdit#rttyRead { background:" CLR_LIT ";"
+                             " color:#ffffff; border:1px solid " CLR_LIT_EDGE ";"
+                             " selection-background-color:" CLR_FIELD "; }");
         read_->setMinimumWidth(120);
         read_->setToolTip("Decoded RTTY from the radio's audio. Double-click a "
                           "call to work it · right-click: text size");
@@ -229,8 +230,8 @@ void RttyDeck::buildUi() {
         rst("R", &rstR_, "RST he GAVE you. Enter logs.");
         auto* logBtn = new QPushButton("LOG IT", this);
         logBtn->setFocusPolicy(Qt::NoFocus);
-        logBtn->setStyleSheet("QPushButton { background:#2b5c8a; color:#ffffff;"
-                              " border:1px solid #5db2f0; font-weight:bold;"
+        logBtn->setStyleSheet("QPushButton { background:" CLR_LIT "; color:#ffffff;"
+                              " border:1px solid " CLR_ACCENT "; font-weight:bold;"
                               " padding:2px 8px; }");
         logBtn->setToolTip("Log the QSO as RTTY: call, both reports, name, dial, UTC now.");
         connect(logBtn, &QPushButton::clicked, this, [this] { emit logRequested(); });
@@ -241,7 +242,7 @@ void RttyDeck::buildUi() {
         auto* r2 = new QHBoxLayout;
         r2->setSpacing(4);
         info_ = new QLabel(this);
-        info_->setStyleSheet("color:#c8d4e0; font-size:11px;");
+        info_->setStyleSheet("color:" CLR_TEXT "; font-size:11px;");
         info_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         r2->addWidget(info_, 1);
         auto* spot = new QPushButton("Spot", this);
@@ -318,10 +319,10 @@ void RttyDeck::buildUi() {
         r5->addWidget(narrowBtn_);
         r5->addWidget(cap("BAUD"));
         const char* kCombo =
-            "QComboBox { background:#1c2430; color:#e8eef5; border:1px solid #2a3644;"
+            "QComboBox { background:" CLR_FIELD "; color:#e8eef5; border:1px solid " CLR_LINE ";"
             " border-radius:3px; padding:1px 4px; }"
-            "QComboBox QAbstractItemView { background:#1c2430; color:#e8eef5;"
-            " selection-background-color:#2b5c8a; }";
+            "QComboBox QAbstractItemView { background:" CLR_FIELD "; color:#e8eef5;"
+            " selection-background-color:" CLR_LIT "; }";
         baud_ = new QComboBox(this);
         baud_->addItems({"45.45", "50", "75"});
         baud_->setFocusPolicy(Qt::NoFocus);
@@ -388,9 +389,9 @@ void RttyDeck::buildUi() {
         box->addLayout(thdr);
         type_ = new QPlainTextEdit(this);
         type_->setObjectName("rttyType");
-        type_->setStyleSheet("QPlainTextEdit#rttyType { background:#2b5c8a;"
-                             " color:#ffffff; border:1px solid #3d7ab6;"
-                             " selection-background-color:#1c2430; }");
+        type_->setStyleSheet("QPlainTextEdit#rttyType { background:" CLR_LIT ";"
+                             " color:#ffffff; border:1px solid " CLR_LIT_EDGE ";"
+                             " selection-background-color:" CLR_FIELD "; }");
         type_->setMaximumBlockCount(100);
         type_->setMinimumWidth(120);
         type_->setToolTip("Type; Enter keys the radio and sends the line (fields like\n"
@@ -852,7 +853,7 @@ void RttyDeck::addPopout(const QString& key, const QString& title, QWidget* pane
     pop->setFlat(true);
     pop->setFocusPolicy(Qt::NoFocus);
     pop->setCursor(Qt::PointingHandCursor);
-    pop->setStyleSheet("color:#8798a8; font-size:11px; border:0;");
+    pop->setStyleSheet("color:" CLR_HINT "; font-size:11px; border:0;");
     pop->setToolTip("Pop out as its own window; closing it returns it");
     connect(pop, &QPushButton::clicked, this, [this, key] { floatPane(key); });
     headerRow->addWidget(pop);

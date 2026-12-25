@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "contest/ContestDeck.h"
 #include "ui/DarkDialog.h"
 
@@ -58,7 +59,7 @@ QString fkeyText(const QString& spec) {
 }
 // The F-key being sent: the sidebar's lit blue, white letters.
 const char* kGlowStyle =
-    "QPushButton { background:#2b5c8a; border:1px solid #5db2f0;"
+    "QPushButton { background:" CLR_LIT "; border:1px solid " CLR_ACCENT ";"
     " color:#ffffff; }";
 
 } // namespace
@@ -194,13 +195,13 @@ void ContestDeck::buildUi() {
             "CW READ — double-click a call to grab it · right-click: size",
             this);
         readTitle_ = t;
-        t->setStyleSheet("color:#8798a8; font-size:10px;");
+        t->setStyleSheet(CSS_HINT);
         trow->addWidget(t);
         trow->addStretch(1);
         auto* clr = new QPushButton("clear", this);
         clr->setFlat(true);
         clr->setFocusPolicy(Qt::NoFocus);
-        clr->setStyleSheet("color:#8798a8; font-size:10px; border:0;");
+        clr->setStyleSheet(CSS_HINT " border:0;");
         clr->setCursor(Qt::PointingHandCursor);
         trow->addWidget(clr);
         box->addLayout(trow);
@@ -209,9 +210,9 @@ void ContestDeck::buildUi() {
         read_->setMaximumBlockCount(200);
         // The lit-button blue with white copy (operator, 2026-10-18).
         read_->setObjectName("cwRead");
-        read_->setStyleSheet("QPlainTextEdit#cwRead { background:#2b5c8a;"
-                             " color:#ffffff; border:1px solid #3d7ab6;"
-                             " selection-background-color:#1c2430; }");
+        read_->setStyleSheet("QPlainTextEdit#cwRead { background:" CLR_LIT ";"
+                             " color:#ffffff; border:1px solid " CLR_LIT_EDGE ";"
+                             " selection-background-color:" CLR_FIELD "; }");
         const auto applyReadFont = [this](int pt) {
             QFont mf("DejaVu Sans Mono");
             mf.setPointSize(std::clamp(pt, 8, 24));
@@ -441,13 +442,13 @@ void ContestDeck::buildUi() {
         auto* scoreRow = new QHBoxLayout;
         scoreRow->setSpacing(6);
         score_ = new QLabel(this);
-        score_->setStyleSheet("color:#8798a8;");
+        score_->setStyleSheet("color:" CLR_HINT ";");
         score_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         scoreRow->addWidget(score_, 1);
         rxInfo_ = new QLabel(this);
         rxInfo_->setTextFormat(Qt::RichText);
         rxInfo_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        rxInfo_->setStyleSheet("color:#6aa5d8; font-size:11px;");
+        rxInfo_->setStyleSheet("color:" CLR_HANDLE "; font-size:11px;");
         rxInfo_->setFixedWidth(
             rxInfo_->fontMetrics().horizontalAdvance("88 WPM · 8888 Hz") + 12);
         tuneBar_ = new ttc::TuningBar(this);
@@ -458,10 +459,10 @@ void ContestDeck::buildUi() {
         zbBtn_->setToolTip("Zero-beat: tune the strongest signal in the "
                            "passband onto the CW pitch");
         zbBtn_->setStyleSheet(
-            "QPushButton { color:#dde7f0; background:#24303e;"
-            " border:1px solid #3a4a5e; border-radius:3px;"
+            "QPushButton { color:" CLR_BRIGHT "; background:#24303e;"
+            " border:1px solid " CLR_EDGE "; border-radius:3px;"
             " padding:1px 8px; font-size:11px; font-weight:bold; }"
-            "QPushButton:hover { border-color:#6aa5d8; }");
+            "QPushButton:hover { border-color:" CLR_HANDLE "; }");
         connect(zbBtn_, &QPushButton::clicked, this,
                 [this] { emit zeroBeatRequested(); });
         scoreRow->addWidget(zbBtn_);
@@ -502,7 +503,7 @@ void ContestDeck::buildUi() {
         auto* cbox = new QVBoxLayout;
         auto* crow = new QHBoxLayout;
         auto* clbl = new QLabel("CALL", this);
-        clbl->setStyleSheet("color:#8798a8; font-size:10px;");
+        clbl->setStyleSheet(CSS_HINT);
         crow->addWidget(clbl);
         frameLbl_ = new QLabel(this);    // knob-tune call frame
         frameLbl_->setStyleSheet("font-size:10px; font-weight:bold;");
@@ -581,7 +582,7 @@ void ContestDeck::buildUi() {
         // heading + rotor, the sketch's spot for them
         auto* hbox = new QVBoxLayout;
         hdgSrcLbl_ = new QLabel("HDG", this);
-        hdgSrcLbl_->setStyleSheet("color:#8798a8; font-size:10px;");
+        hdgSrcLbl_->setStyleSheet(CSS_HINT);
         auto* hlbl = hdgSrcLbl_;
         hdgLbl_ = new QLabel("—", this);
         QFont hf = hdgLbl_->font();
@@ -638,7 +639,7 @@ void ContestDeck::buildUi() {
         dupe_->setStyleSheet("font-weight:bold;");
         st->addWidget(dupe_);
         info_ = new QLabel(this);
-        info_->setStyleSheet("color:#8798a8;");
+        info_->setStyleSheet("color:" CLR_HINT ";");
         info_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         st->addWidget(info_, 1);
         st->addStretch(1);
@@ -654,7 +655,7 @@ void ContestDeck::buildUi() {
         auto* sub = new QHBoxLayout;
         sub->setSpacing(6);
         auto* sl2 = new QLabel("SUB", this);
-        sl2->setStyleSheet("color:#8798a8; font-size:10px;");
+        sl2->setStyleSheet(CSS_HINT);
         sl2->setToolTip("Second receiver (VFO B)");
         sl2->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         sub->addWidget(sl2);
@@ -675,7 +676,7 @@ void ContestDeck::buildUi() {
                 [this] { takeSub(); });
         sub->addWidget(subCall_);
         subInfo_ = new QLabel(this);
-        subInfo_->setStyleSheet("color:#8798a8;");
+        subInfo_->setStyleSheet("color:" CLR_HINT ";");
         subInfo_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         sub->addWidget(subInfo_, 1);
         // SO2V: B's own CW reader, a short strip on the same line (no new
@@ -692,7 +693,7 @@ void ContestDeck::buildUi() {
         // 2026-10-28: "clearly states Ctrl+S and then Ctrl+R to return").
         // Clips, never widens; the text follows the SO2V button.
         subHint_ = new QLabel(this);
-        subHint_->setStyleSheet("color:#8798a8; font-size:10px;");
+        subHint_->setStyleSheet(CSS_HINT);
         subHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         mid->addWidget(subHint_);
         refreshSubHint();
@@ -744,7 +745,7 @@ void ContestDeck::buildUi() {
         auto* thdr = new QHBoxLayout;
         auto* t = new QLabel("CW TYPE — Enter sends", this);
         typeTitle_ = t;
-        t->setStyleSheet("color:#8798a8; font-size:10px;");
+        t->setStyleSheet(CSS_HINT);
         thdr->addWidget(t);
         thdr->addStretch(1);
         tt->addLayout(thdr);
@@ -759,7 +760,7 @@ void ContestDeck::buildUi() {
             type_->clear();
         });
         sent_ = new QLabel(this);
-        sent_->setStyleSheet("color:#8798a8; font-size:10px;");
+        sent_->setStyleSheet(CSS_HINT);
         tt->addWidget(type_);
         tt->addWidget(sent_);
         box->addWidget(typeTop_);
@@ -773,7 +774,7 @@ void ContestDeck::buildUi() {
         lv->setContentsMargins(0, 0, 0, 0);
         auto* lhdr = new QHBoxLayout;
         auto* llbl = new QLabel("LAST QSOs", this);
-        llbl->setStyleSheet("color:#8798a8; font-size:10px;");
+        llbl->setStyleSheet(CSS_HINT);
         lhdr->addWidget(llbl);
         lhdr->addStretch(1);
         lv->addLayout(lhdr);
@@ -886,7 +887,7 @@ void ContestDeck::buildUi() {
                 [this] { emit openManagerRequested(); });
         br->addWidget(mgr);
         status_ = new QLabel(this);
-        status_->setStyleSheet("color:#8798a8; font-size:10px;");
+        status_->setStyleSheet(CSS_HINT);
         // A long message must never widen the window (live-found
         // 2026-10-22: with MULTS/SCORE in this row, a practice message
         // pushed the console onto the next monitor). It clips instead.
@@ -987,7 +988,7 @@ void ContestDeck::addPopout(const QString& key, const QString& title,
     pop->setFlat(true);
     pop->setFocusPolicy(Qt::NoFocus);
     pop->setCursor(Qt::PointingHandCursor);
-    pop->setStyleSheet("color:#8798a8; font-size:11px; border:0;");
+    pop->setStyleSheet("color:" CLR_HINT "; font-size:11px; border:0;");
     pop->setToolTip("Pop out as its own window — size it and park it "
                     "anywhere; closing it returns it to the deck");
     connect(pop, &QPushButton::clicked, this,
@@ -1151,7 +1152,7 @@ void ContestDeck::rebuildEntryFields() {
                         const QString& preset) {
         auto* box = new QVBoxLayout;
         auto* lb = new QLabel(label, fieldsBox_);
-        lb->setStyleSheet("color:#8798a8; font-size:10px;");
+        lb->setStyleSheet(CSS_HINT);
         box->addWidget(lb);
         auto* e = new QLineEdit(preset, fieldsBox_);
         e->setMaxLength(qMax(widthCh + 4, 6));
@@ -1175,7 +1176,7 @@ void ContestDeck::rebuildEntryFields() {
     if (def_->sentSerial) {
         auto* box = new QVBoxLayout;
         auto* lb = new QLabel("SENT NR", fieldsBox_);
-        lb->setStyleSheet("color:#8798a8; font-size:10px;");
+        lb->setStyleSheet(CSS_HINT);
         box->addWidget(lb);
         sentNr_ = new QLabel(fieldsBox_);
         QFont f = sentNr_->font();
@@ -1319,7 +1320,7 @@ void ContestDeck::setNearbySpot(const QString& call, char cls, qint64 hz) {
     const char* color = cls == 'M' ? "#ff5252"
                       : cls == 'W' ? "#6c7a88"
                       : cls == 'Z' ? "#4a4a4a"
-                                   : "#5db2f0";
+                                   : CLR_ACCENT;
     frameLbl_->setStyleSheet(QString("font-size:10px; font-weight:bold;"
                                      " color:%1;").arg(color));
     frameLbl_->setText("▸ " + c + "  (Space)");
@@ -2133,7 +2134,7 @@ void ContestDeck::onCallEdited() {
     expectedCqz_ = expectedItuz_ = 0;
     CtyInfo ci;
     if (cty_ && cty_->info(normalizeForCty(c), ci)) {
-        info_->setStyleSheet("color:#8798a8;");
+        info_->setStyleSheet("color:" CLR_HINT ";");
         info_->setText(ci.country + " · " + ci.cont);
         expectedCqz_ = ci.cq;           // call-area table for US/VE (CtyLookup)
         expectedItuz_ = ci.itu;
@@ -2144,7 +2145,7 @@ void ContestDeck::onCallEdited() {
         info_->setStyleSheet("color:#e0b050; font-weight:bold;");
         info_->setText("⚠ no country — check the call");
     } else {
-        info_->setStyleSheet("color:#8798a8;");
+        info_->setStyleSheet("color:" CLR_HINT ";");
         info_->setText("—");
     }
     // A QRZ zone we already looked up this session fills instantly — no
@@ -2314,7 +2315,7 @@ void ContestDeck::refreshScp() {
         const bool hit = pool.contains(p) || !db_->historyFor(p).call.isEmpty();
         const char cls = classifySpot(p);
         const QString color = cls == 'M' ? "#ff5252" : cls == 'W' ? "#6c7a88"
-                            : cls == 'Z' ? "#4a4a4a" : "#5db2f0";
+                            : cls == 'Z' ? "#4a4a4a" : CLR_ACCENT;
         if (hit) setCallMark("✓", color);
         else if (!p.isEmpty() && !p.contains('?')) setCallMark("?", "#e0b050");
         else setCallMark({}, {});
@@ -2332,7 +2333,7 @@ void ContestDeck::refreshScp() {
         const char* color = cls == 'W' ? "#6c7a88"
                           : cls == 'M' ? "#ff5252"
                           : cls == 'Z' ? "#4a4a4a"
-                                       : "#5db2f0";
+                                       : CLR_ACCENT;
         b->setStyleSheet(QString("QPushButton { border:0; background:transparent; font-family:"
                                  "'DejaVu Sans Mono'; color:%1; }")
                              .arg(color));
@@ -2349,7 +2350,7 @@ void ContestDeck::refreshScp() {
         const QStringList n1 = nPlusOne(p, pool, 4);
         if (!n1.isEmpty()) {
             auto* tag = new QLabel("N+1", scpRow_);
-            tag->setStyleSheet("color:#8798a8; font-size:10px;");
+            tag->setStyleSheet(CSS_HINT);
             tag->setToolTip("one character different — did you mean one of these?");
             h->addWidget(tag);
         }
@@ -2759,7 +2760,7 @@ void ContestDeck::refreshSub() {
     const QString band = LogbookIndex::bandForHz(bHz);
     QString line = QString("B %1 kHz %2").arg(bHz / 1000.0, 0, 'f', 1).arg(band);
     if (pounceOn_) line += QStringLiteral("  · TX on B");
-    QString color = "#8798a8";
+    QString color = CLR_HINT;
     if (loggableCall(c)) {
         // Worth only — the keys are spelled out on the hint line below
         // (the old "Enter pounces" here was wrong from the call box and
@@ -2769,7 +2770,7 @@ void ContestDeck::refreshSub() {
               : cls == 'W' ? QStringLiteral("  · dupe on B's band")
               : cls == 'Z' ? QStringLiteral("  · zero points")
                            : QStringLiteral("  · new");
-        color = cls == 'M' ? "#ff5252" : cls == 'W' ? "#6c7a88" : "#5db2f0";
+        color = cls == 'M' ? "#ff5252" : cls == 'W' ? "#6c7a88" : CLR_ACCENT;
     }
     subInfo_->setStyleSheet("color:" + color + ";");
     subInfo_->setText(line);
@@ -2810,7 +2811,7 @@ void ContestDeck::setCallMark(const QString& mark, const QString& color) {
     if (!callMark_) return;
     callMark_->setText(mark);
     callMark_->setStyleSheet(QString("background:transparent; font-weight:bold; color:%1;")
-                                 .arg(color.isEmpty() ? QStringLiteral("#8798a8") : color));
+                                 .arg(color.isEmpty() ? QStringLiteral(CLR_HINT) : color));
     callMark_->setToolTip(mark == QLatin1String("✓") ? QStringLiteral("in master.scp / log / call history")
                         : mark == QLatin1String("?") ? QStringLiteral("not in master.scp, the log or call history")
                                                      : QString());

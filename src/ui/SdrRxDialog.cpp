@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/SdrRxDialog.h"
 #include "ui/VoiceEqDialog.h"   // VoiceEqCurve
 
@@ -28,30 +29,30 @@ namespace {
 // The console's dialog scheme; group headings carry their own colour
 // (unstyled they take the desktop theme's — unreadable on Cinnamon).
 const char* kStyle =
-    "QDialog { background: #141b24; }"
-    "QLabel { color: #8fa3b8; font-size: 12px; }"
-    "QCheckBox { color: #c8d4e0; }"
+    "QDialog { background: " CLR_PANEL "; }"
+    "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+    "QCheckBox { color: " CLR_TEXT "; }"
     "QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #4a5e76;"
-    " background: #1c2430; border-radius: 2px; }"
+    " background: " CLR_FIELD "; border-radius: 2px; }"
     "QCheckBox::indicator:hover { border-color: #6a86a6; }"
-    "QCheckBox::indicator:checked { background: #e8b04a; border-color: #e8b04a; }"
-    "QCheckBox::indicator:disabled { border-color: #2a3644; }"
+    "QCheckBox::indicator:checked { background: " CLR_AMBER "; border-color: " CLR_AMBER "; }"
+    "QCheckBox::indicator:disabled { border-color: " CLR_LINE "; }"
     "QCheckBox::indicator:checked:disabled { background: #7a6230; border-color: #7a6230; }"
-    "QGroupBox { color: #e8b04a; font-weight: bold; border: 1px solid #2a3644;"
+    "QGroupBox { color: " CLR_AMBER "; font-weight: bold; border: 1px solid " CLR_LINE ";"
     " margin-top: 12px; padding-top: 6px; }"
     "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }"
-    "QComboBox, QPushButton { background: #1c2430; color: #c8d4e0;"
-    " border: 1px solid #2a3644; padding: 3px 8px; }"
-    "QDoubleSpinBox { background: #1c2430; color: #c8d4e0; }"
+    "QComboBox, QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+    " border: 1px solid " CLR_LINE "; padding: 3px 8px; }"
+    "QDoubleSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; }"
     "QPushButton:hover, QComboBox:hover { border-color: #3d5068; }"
     "QComboBox::drop-down { border: none; width: 18px; }"
     "QComboBox::down-arrow { image: url(:/combo-down.png); width: 10px; height: 6px; }"
     "QComboBox::down-arrow:disabled { image: url(:/combo-down-off.png); }"
     "QDoubleSpinBox:disabled, QComboBox:disabled { color: #6f7f92; background: #18202a; }"
     "QPushButton:disabled { color: #66768a; border-color: #232c38; }"
-    "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
+    "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
     " border: 1px solid #3d5068; outline: 0;"
-    " selection-background-color: #2b5c8a; selection-color: #ffffff; }";
+    " selection-background-color: " CLR_LIT "; selection-color: #ffffff; }";
 
 // Listening shapes, tune-by-ear starting points (slots: 0 HP, 1 LS,
 // 2-5 peaks, 6 HS, 7 LP). Each starts from flat, so a slot not named
@@ -247,7 +248,7 @@ SdrRxDialog::SdrRxDialog(bool on, const SdrRx::Settings& s, QWidget* parent)
     lay->setSpacing(8);
 
     on_ = new QCheckBox("SDR receive audio on (PC speakers / headset)", this);
-    on_->setStyleSheet("QCheckBox { color: #e8b04a; font-weight: bold; }");
+    on_->setStyleSheet("QCheckBox { color: " CLR_AMBER "; font-weight: bold; }");
     lay->addWidget(on_);
     auto* note = new QLabel("The RSP2's IQ through WDSP, Thetis's receiver. Follows the\n"
                             "radio's mode, filter and CW pitch; silent while transmitting.\n"
@@ -416,7 +417,7 @@ SdrRxDialog::SdrRxDialog(bool on, const SdrRx::Settings& s, QWidget* parent)
     lay->addWidget(dyn);
 
     info_ = new QLabel(this);
-    info_->setStyleSheet("QLabel { color: #c8d4e0; font-family: monospace; }");
+    info_->setStyleSheet("QLabel { color: " CLR_TEXT "; font-family: monospace; }");
     lay->addWidget(info_);
     auto* bRow = new QHBoxLayout;
     bRow->addStretch(1);

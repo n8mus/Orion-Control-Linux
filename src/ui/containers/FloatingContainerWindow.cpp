@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ported from AetherSDR (src/gui/containers, GPL-3.0) — see the header.
+#include "ui/Theme.h"
 #include "ui/containers/FloatingContainerWindow.h"
 
 #include <QCloseEvent>
@@ -31,10 +32,10 @@ FloatingContainerWindow::FloatingContainerWindow(QWidget* parent)
     setAutoFillBackground(true);
     QPalette pal = palette();
     pal.setColor(QPalette::Window, QColor(0x0f, 0x14, 0x1b));
-    pal.setColor(QPalette::WindowText, QColor(0xc8, 0xd4, 0xe0));
+    pal.setColor(QPalette::WindowText, QColor(CLR_TEXT));
     setPalette(pal);
     setAttribute(Qt::WA_StyledBackground, true);
-    setStyleSheet("#floatWin { background: #0f141b; border: 1px solid #3a4a5e; }");
+    setStyleSheet("#floatWin { background: #0f141b; border: 1px solid " CLR_EDGE "; }");
     lay_ = new QVBoxLayout(this);
     lay_->setContentsMargins(1, 1, 1, 1);   // the border
     lay_->setSpacing(0);

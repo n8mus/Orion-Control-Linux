@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/TuneDialogs.h"
 
 #include <QCheckBox>
@@ -26,32 +27,32 @@ namespace {
 // Same dark scheme as the SWR history browser, plus the editors the
 // entry form needs.
 const char* kTuneStyle =
-    "QDialog { background: #141b24; }"
-    "QLabel { color: #8fa3b8; font-size: 12px; }"
-    "QGroupBox { color: #e8b04a; font-weight: bold; border: 1px solid"
-    " #2a3644; margin-top: 10px; padding-top: 6px; }"
+    "QDialog { background: " CLR_PANEL "; }"
+    "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+    "QGroupBox { color: " CLR_AMBER "; font-weight: bold; border: 1px solid"
+    " " CLR_LINE "; margin-top: 10px; padding-top: 6px; }"
     "QGroupBox::title { subcontrol-origin: margin; left: 8px; }"
-    "QCheckBox { color: #c8d4e0; }"
-    "QTableWidget { background: #0b1016; color: #c8d4e0; border: 1px"
-    " solid #2a3644; font-family: monospace; font-size: 12px;"
-    " gridline-color: #1c2430; }"
-    "QHeaderView::section { background: #1c2430; color: #8fa3b8;"
+    "QCheckBox { color: " CLR_TEXT "; }"
+    "QTableWidget { background: #0b1016; color: " CLR_TEXT "; border: 1px"
+    " solid " CLR_LINE "; font-family: monospace; font-size: 12px;"
+    " gridline-color: " CLR_FIELD "; }"
+    "QHeaderView::section { background: " CLR_FIELD "; color: " CLR_LABEL ";"
     " border: none; padding: 3px 8px; font-weight: bold; }"
     "QComboBox, QPushButton, QLineEdit {"
-    " background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;"
+    " background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
     " padding: 3px 6px; }"
     // Colors only: a border/padding rule would make Qt drop the native
     // up/down arrows, and the knob values are stepped with them.
-    "QSpinBox, QDoubleSpinBox { background: #1c2430; color: #c8d4e0;"
+    "QSpinBox, QDoubleSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT ";"
     " selection-background-color: #3a4a5c; }"
-    "QComboBox QAbstractItemView { background: #1c2430; color: #e8eef5;"
-    " border: 1px solid #2a3644; outline: 0;"
-    " selection-background-color: #2b5c8a; selection-color: #ffffff; }"
-    "QComboBox QAbstractItemView::item { background: #1c2430; color: #e8eef5;"
+    "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: #e8eef5;"
+    " border: 1px solid " CLR_LINE "; outline: 0;"
+    " selection-background-color: " CLR_LIT "; selection-color: #ffffff; }"
+    "QComboBox QAbstractItemView::item { background: " CLR_FIELD "; color: #e8eef5;"
     " min-height: 20px; }"
-    "QComboBox QAbstractItemView::item:selected { background: #2b5c8a;"
+    "QComboBox QAbstractItemView::item:selected { background: " CLR_LIT ";"
     " color: #ffffff; }"
-    "QPushButton:default { border-color: #e8b04a; }"
+    "QPushButton:default { border-color: " CLR_AMBER "; }"
     "QPushButton:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,"
     " QComboBox:disabled { color: #4a5868; }";
 
@@ -103,7 +104,7 @@ TuneEntryDialog::TuneEntryDialog(const QString& antenna, const TunePoint& start,
     lay->setSpacing(8);
 
     auto* head = new QLabel(this);
-    head->setText(QString("<span style='color:#e8b04a; font-size:14px;"
+    head->setText(QString("<span style='color:" CLR_AMBER "; font-size:14px;"
                           " font-weight:bold'>%1</span>")
                       .arg(antLabel(antenna).toHtmlEscaped()));
     lay->addWidget(head);

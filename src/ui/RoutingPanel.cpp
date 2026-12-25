@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/RoutingPanel.h"
 
 #include <QGridLayout>
@@ -13,7 +14,7 @@ namespace {
 QLabel* mini(const QString& text, QWidget* parent) {
     // 10px bold to match the rest of the top strip (vol labels, MUTE/LOCK).
     auto* l = new QLabel(text, parent);
-    l->setStyleSheet("color: #8fa3b8; font-size: 10px; font-weight: bold;");
+    l->setStyleSheet("color: " CLR_LABEL "; font-size: 10px; font-weight: bold;");
     l->setAlignment(Qt::AlignCenter);
     return l;
 }
@@ -33,16 +34,16 @@ RoutingPanel::RoutingPanel(QWidget* parent) : QWidget(parent) {
     // Color by FUNCTION: TX red, RX green, SUB blue; both antenna columns
     // share the blue. The panadapter's split markers will reuse these.
     setStyleSheet(
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
         " border-radius: 2px; }"
-        "QToolButton:hover { border-color: #4a5a6e; }"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
         "QToolButton[accent=\"tx\"]:checked { background: #8a2727; border-color: #e05d5d; }"
         "QToolButton[accent=\"rx\"]:checked { background: #1f7a45; border-color: #3ecf7a; }"
-        "QToolButton[accent=\"sub\"]:checked { background: #2f6d9e; border-color: #5db2f0; }"
-        "QToolButton[accent=\"ant\"]:checked { background: #2f6d9e; border-color: #5db2f0; }"
-        "QToolButton[accent=\"xfer\"] { color: #c8d4e0; font-size: 10px; font-weight: bold;"
+        "QToolButton[accent=\"sub\"]:checked { background: #2f6d9e; border-color: " CLR_ACCENT "; }"
+        "QToolButton[accent=\"ant\"]:checked { background: #2f6d9e; border-color: " CLR_ACCENT "; }"
+        "QToolButton[accent=\"xfer\"] { color: " CLR_TEXT "; font-size: 10px; font-weight: bold;"
         " padding: 0 6px; }"
-        "QToolButton[accent=\"xfer\"]:pressed { background: #2a3644; }");
+        "QToolButton[accent=\"xfer\"]:pressed { background: " CLR_LINE "; }");
 
     auto* lay = new QHBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);

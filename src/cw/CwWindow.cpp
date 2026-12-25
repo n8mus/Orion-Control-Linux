@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "cw/CwWindow.h"
 
 #include "log/QsoContext.h"
@@ -79,20 +80,20 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     // on some themes (live report: "panel is very difficult to read").
     // Sizes tuned for shack distance, not laptop distance.
     setStyleSheet(
-        "QDialog { background: #141b24; color: #dde7f0; font-size: 15px; }"
+        "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 15px; }"
         "QLabel { color: #b8c8d8; font-size: 14px; }"
-        "QLineEdit { background: #1c2430; color: #eef4e2; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 6px 9px; font-size: 18px;"
+        "QLineEdit { background: " CLR_FIELD "; color: #eef4e2; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 6px 9px; font-size: 18px;"
         " font-family: monospace; }"
-        "QSpinBox { background: #1c2430; color: #eef4e2; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 4px 6px; font-size: 18px;"
+        "QSpinBox { background: " CLR_FIELD "; color: #eef4e2; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 4px 6px; font-size: 18px;"
         " font-weight: bold; min-width: 72px; }"
         "QCheckBox { color: #b8c8d8; font-size: 14px; }"
         "QCheckBox::indicator { width: 17px; height: 17px; }"
-        "QPushButton { background: #24303e; color: #dde7f0; border: 1px solid"
-        " #3a4a5e; border-radius: 3px; padding: 8px 12px; font-size: 14px;"
+        "QPushButton { background: #24303e; color: " CLR_BRIGHT "; border: 1px solid"
+        " " CLR_EDGE "; border-radius: 3px; padding: 8px 12px; font-size: 14px;"
         " font-weight: bold; }"
-        "QPushButton:hover { border-color: #6aa5d8; }"
+        "QPushButton:hover { border-color: " CLR_HANDLE "; }"
         "QPushButton:checked { background: #8a2727; border-color: #e05d5d;"
         " color: #ffe8e8; }");
 
@@ -294,7 +295,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
                       "adapts to the sender automatically.");
     g->addWidget(rxOn_, 4, 0);
     rxWpm_ = new QLabel(this);
-    rxWpm_->setStyleSheet("color: #6aa5d8;");
+    rxWpm_->setStyleSheet("color: " CLR_HANDLE ";");
     // Always rich text: with AutoText the tagless placeholder string
     // ("— WPM&nbsp;·&nbsp;— Hz") is detected as PLAIN text and the
     // entities print literally — a "&nbsp;" flash every time the tone
@@ -433,7 +434,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     // On/off and weight stay read-only on the line below.
     rigBox_ = new QGroupBox("RADIO — CW (over CAT)", this);
     rigBox_->setStyleSheet(
-        "QGroupBox { border: 1px solid #3a4a5e; border-radius: 4px;"
+        "QGroupBox { border: 1px solid " CLR_EDGE "; border-radius: 4px;"
         " margin-top: 8px; padding-top: 6px; color: #b8c8d8; }"
         "QGroupBox::title { subcontrol-origin: margin; left: 9px;"
         " padding: 0 4px; }");
@@ -537,7 +538,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     rx_->setMinimumHeight(92);             // ~4 lines at the bigger font
     rx_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     rx_->setStyleSheet("QPlainTextEdit { background: #0d1218; color: "
-                       "#9fe89f; border: 1px solid #3a4a5e; border-radius: "
+                       "#9fe89f; border: 1px solid " CLR_EDGE "; border-radius: "
                        "3px; font-family: monospace; font-size: 16px; }");
     g->addWidget(rx_, 7, 0, 1, 5);
     rx_->setToolTip("Decoded CW. Double-click a callsign to put it in the "
@@ -551,8 +552,8 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
             [this](const QPoint& pos) {
         QMenu menu(rx_);
         menu.setStyleSheet(
-            "QMenu { background: #1c2430; color: #dde7f0; border: 1px solid"
-            " #3a4a5e; } QMenu::item:selected { background: #2a3644; }");
+            "QMenu { background: " CLR_FIELD "; color: " CLR_BRIGHT "; border: 1px solid"
+            " " CLR_EDGE "; } QMenu::item:selected { background: " CLR_LINE "; }");
         QAction* erase = menu.addAction("Erase all");
         QAction* copy = menu.addAction("Copy");
         copy->setEnabled(rx_->textCursor().hasSelection());
@@ -1329,7 +1330,7 @@ void CwWindow::editMemory(int i) {
 
     auto* preview = new QLabel(&d);
     preview->setWordWrap(true);
-    preview->setStyleSheet("QLabel { color: #6aa5d8; }");
+    preview->setStyleSheet("QLabel { color: " CLR_HANDLE "; }");
     const auto refresh = [this, text, preview] {
         QString missing;
         const QString out = expandCwMacro(text->text(), macroFields(), &missing);

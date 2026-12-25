@@ -2,6 +2,7 @@
 // MainWindow operating features: manual tune carrier, digital/voice audio
 // switching, TX profiles, band-stack memories, US 60 m channels and the
 // DVR/voice-keyer. Split out of MainWindow.cpp (see MainWindowInternal.h).
+#include "ui/Theme.h"
 #include "app/MainWindow.h"
 #include "app/MainWindowInternal.h"
 #include <QToolButton>
@@ -1042,7 +1043,7 @@ void MainWindow::showSmithChart(const QString& ant, const QString& band) {
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->setWindowTitle(QString("Smith chart — %1 / %2 m")
                              .arg(ant.isEmpty() ? "(unlabeled)" : ant, band));
-    dlg->setStyleSheet("QDialog { background: #141b24; }");
+    dlg->setStyleSheet("QDialog { background: " CLR_PANEL "; }");
     auto* lay = new QVBoxLayout(dlg);
     lay->setContentsMargins(4, 4, 4, 4);
     if (!runs.isEmpty()) {

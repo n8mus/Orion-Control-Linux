@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/SdrGainPanel.h"
 
 #include <QCheckBox>
@@ -15,15 +16,13 @@ namespace ttc {
 // the coarse attenuator (0 = max gain .. 8 = max attenuation).
 SdrGainPanel::SdrGainPanel(QWidget* parent) : QWidget(parent) {
     setStyleSheet(
-        "QWidget { background: #141b24; color: #c8d4e0; font-size: 13px; }"
-        "QLabel[cap=\"1\"] { color: #8fa3b8; font-size: 12px; font-weight: bold; }"
-        "QSlider::groove:horizontal { height: 6px; background: #2a3644; border-radius: 3px; }"
-        "QSlider::handle:horizontal { width: 18px; margin: -7px 0; border-radius: 9px;"
-        " background: #6aa5d8; }"
-        "QComboBox { background: #1c2430; border: 1px solid #2a3644; border-radius: 3px;"
+        "QWidget { background: " CLR_PANEL "; color: " CLR_TEXT "; font-size: 13px; }"
+        "QLabel[cap=\"1\"] { color: " CLR_LABEL "; font-size: 12px; font-weight: bold; }"
+        CSS_SLIDER_LARGE
+        "QComboBox { background: " CLR_FIELD "; border: 1px solid " CLR_LINE "; border-radius: 3px;"
         " padding: 3px 8px; }"
-        "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
-        " selection-background-color: #2a3644; }");
+        "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+        " selection-background-color: " CLR_LINE "; }");
     auto* gg = new QGridLayout(this);
     gg->setContentsMargins(14, 10, 14, 10);
     auto* ifCap = new QLabel("IF GAIN", this);

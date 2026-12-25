@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "app/MainWindow.h"
 #include "audio/LiveVoice.h"
 #include "ui/SdrRxDialog.h"
@@ -290,11 +291,11 @@ MainWindow::MainWindow(QWidget* parent)
         "re-centers itself when the marker nears an edge.\n"
         "Off: classic view — VFO A pinned at center, spectrum slides.");
     ctunBtn_->setStyleSheet(       // padding 4px not 8: the A row is the top
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #8fa3b8; font-size: 10px; font-weight: bold;"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_LABEL "; font-size: 10px; font-weight: bold;"
         " padding: 0 4px; }"       // strip's width driver — keep the ruler happy
-        "QToolButton:hover { border-color: #4a5a6e; }"
-        "QToolButton:checked { background: #2f6d9e; border-color: #5db2f0;"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
+        "QToolButton:checked { background: #2f6d9e; border-color: " CLR_ACCENT ";"
         " color: #eaf6ff; }");
     {
         const QSignalBlocker b(ctunBtn_);
@@ -335,11 +336,11 @@ MainWindow::MainWindow(QWidget* parent)
     bViewBtn_->setToolTip("Show VFO B on the panadapter (uncheck to hide it "
                           "when the second VFO isn't needed)");
     bViewBtn_->setStyleSheet(
-        "QToolButton { background: #1c2430; border: 1px solid #2a3644;"
-        " border-radius: 3px; color: #8fa3b8; font-size: 10px; font-weight: bold;"
+        "QToolButton { background: " CLR_FIELD "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; color: " CLR_LABEL "; font-size: 10px; font-weight: bold;"
         " padding: 0 8px; }"
-        "QToolButton:hover { border-color: #4a5a6e; }"
-        "QToolButton:checked { background: #2f6d9e; border-color: #5db2f0;"
+        "QToolButton:hover { border-color: " CLR_HOVER "; }"
+        "QToolButton:checked { background: #2f6d9e; border-color: " CLR_ACCENT ";"
         " color: #eaf6ff; }");
     bViewBtn_->setChecked(QSettings().value("display/showVfoB", true).toBool());
     pan_->setVfoBVisible(bViewBtn_->isChecked());
@@ -1869,7 +1870,7 @@ MainWindow::MainWindow(QWidget* parent)
                 auto* lay = new QHBoxLayout(w);
                 lay->setContentsMargins(10, 4, 10, 4);
                 auto* lbl = new QLabel(name, w);
-                lbl->setStyleSheet("color: #c8d4e0; font-size: 12px;");
+                lbl->setStyleSheet("color: " CLR_TEXT "; font-size: 12px;");
                 lbl->setFixedWidth(64);
                 auto* sl = new QSlider(Qt::Horizontal, w);
                 sl->setRange(min, max);
@@ -1877,7 +1878,7 @@ MainWindow::MainWindow(QWidget* parent)
                 sl->setFixedWidth(150);
                 auto* val = new QLabel(w);
                 val->setStyleSheet(
-                    "color: #6aa5d8; font-size: 12px; font-weight: bold;");
+                    "color: " CLR_HANDLE "; font-size: 12px; font-weight: bold;");
                 val->setFixedWidth(56);
                 const int cur = QSettings().value(key, def).toInt();
                 sl->setValue(cur);
@@ -3280,9 +3281,9 @@ MainWindow::MainWindow(QWidget* parent)
         ts->setToolTip("Move the transmitter to VFO B (split) or back to A.\n"
                        "Only TX moves: no frequency is set and nothing keys.");
         ts->setStyleSheet(
-            "QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;"
+            "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
             " border-radius: 3px; font-size: 11px; padding: 4px 10px; }"
-            "QPushButton:hover { border-color: #4a5a6e; }"
+            "QPushButton:hover { border-color: " CLR_HOVER "; }"
             "QPushButton:checked { background: #4a3a1a; color: #ffd27a;"
             " border-color: #7a6230; font-weight: bold; }");
         connect(ts, &QPushButton::clicked, this, [this, applyVfoColors, ts](bool on) {
@@ -4259,10 +4260,7 @@ MainWindow::MainWindow(QWidget* parent)
             volLbl_[1]->setText(QString::number(pc));
             vol_[1] = pc;
             volSl_[1]->setStyleSheet(
-                "QSlider::groove:horizontal { height: 5px; background: #2a3644;"
-                " border-radius: 2px; }"
-                "QSlider::handle:horizontal { width: 14px; margin: -5px 0;"
-                " border-radius: 7px; background: #5dbf7a; }");
+                CSS_SLIDER_MEDIUM("#5dbf7a"));
             volSl_[1]->setToolTip(
                 "PC volume — how loud the computer plays the radio's RIP\n"
                 "receive audio. The A slider is the radio's AF, which also\n"

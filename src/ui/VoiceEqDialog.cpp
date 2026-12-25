@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Theme.h"
 #include "ui/VoiceEqDialog.h"
 
 #include <QCheckBox>
@@ -31,33 +32,33 @@ constexpr float kLoHz = 40.f, kHiHz = 6000.f;
 constexpr float kDbSpan = 15.f;                    // plot is ±15 dB
 
 const char* kStyle =
-    "QDialog { background: #141b24; }"
-    "QLabel { color: #8fa3b8; font-size: 12px; }"
-    "QCheckBox { color: #c8d4e0; }"
+    "QDialog { background: " CLR_PANEL "; }"
+    "QLabel { color: " CLR_LABEL "; font-size: 12px; }"
+    "QCheckBox { color: " CLR_TEXT "; }"
     "QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #4a5e76;"
-    " background: #1c2430; border-radius: 2px; }"
+    " background: " CLR_FIELD "; border-radius: 2px; }"
     "QCheckBox::indicator:hover { border-color: #6a86a6; }"
-    "QCheckBox::indicator:checked { background: #e8b04a; border-color: #e8b04a; }"
-    "QCheckBox::indicator:disabled { border-color: #2a3644; }"
+    "QCheckBox::indicator:checked { background: " CLR_AMBER "; border-color: " CLR_AMBER "; }"
+    "QCheckBox::indicator:disabled { border-color: " CLR_LINE "; }"
     "QCheckBox::indicator:checked:disabled { background: #7a6230; border-color: #7a6230; }"
     // Group headings carry their own colour: unstyled, they take the
     // desktop theme's (live-found on Cinnamon: dark grey on the dark
     // dialog, unreadable).
-    "QGroupBox { color: #e8b04a; font-weight: bold; border: 1px solid #2a3644;"
+    "QGroupBox { color: " CLR_AMBER "; font-weight: bold; border: 1px solid " CLR_LINE ";"
     " margin-top: 12px; padding-top: 6px; }"
     "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }"
-    "QTabWidget::pane, QTabWidget > QWidget > QWidget { background: #141b24; }"
-    "QComboBox, QPushButton { background: #1c2430; color: #c8d4e0;"
-    " border: 1px solid #2a3644; padding: 3px 8px; }"
+    "QTabWidget::pane, QTabWidget > QWidget > QWidget { background: " CLR_PANEL "; }"
+    "QComboBox, QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT ";"
+    " border: 1px solid " CLR_LINE "; padding: 3px 8px; }"
     "QPushButton:default { border-color: #3ecf7a; }"
     // Colors only on the spin boxes: a border rule drops the arrows.
-    "QSpinBox, QDoubleSpinBox { background: #1c2430; color: #c8d4e0; }"
+    "QSpinBox, QDoubleSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; }"
     "QPushButton:hover, QComboBox:hover { border-color: #3d5068; }"
     // The open list: unstyled it took the desktop theme — pale grey text on
     // white, unreadable (operator, 2026-10-16).
-    "QComboBox QAbstractItemView { background: #1c2430; color: #c8d4e0;"
+    "QComboBox QAbstractItemView { background: " CLR_FIELD "; color: " CLR_TEXT ";"
     " border: 1px solid #3d5068; outline: 0;"
-    " selection-background-color: #2b5c8a; selection-color: #ffffff; }"
+    " selection-background-color: " CLR_LIT "; selection-color: #ffffff; }"
     "QComboBox::drop-down { border: none; width: 18px; }"
     "QComboBox::down-arrow { image: url(:/combo-down.png); width: 10px; height: 6px; }"
     "QComboBox::down-arrow:disabled { image: url(:/combo-down-off.png); }"
@@ -424,10 +425,10 @@ VoiceEqDialog::VoiceEqDialog(const VoiceEqSettings& s, QWidget* parent)
     // EQ tab: on/off + target, the curve, the eight bands.
     auto* tabs = new QTabWidget(this);
     tabs->setStyleSheet(
-        "QTabWidget::pane { border: 1px solid #2a3644; }"
-        "QTabBar::tab { background: #1c2430; color: #8fa3b8; padding: 4px 14px;"
-        " border: 1px solid #2a3644; }"
-        "QTabBar::tab:selected { background: #26303e; color: #e8b04a; }");
+        "QTabWidget::pane { border: 1px solid " CLR_LINE "; }"
+        "QTabBar::tab { background: " CLR_FIELD "; color: " CLR_LABEL "; padding: 4px 14px;"
+        " border: 1px solid " CLR_LINE "; }"
+        "QTabBar::tab:selected { background: #26303e; color: " CLR_AMBER "; }");
     auto* eqPage = new QWidget(tabs);
     auto* eqLay = new QVBoxLayout(eqPage);
     eqLay->setContentsMargins(8, 8, 8, 8);

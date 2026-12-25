@@ -74,6 +74,7 @@ add_executable(tentec-console
   src/ui/TuneBoxWidget.cpp      src/ui/TuneBoxWidget.h
   src/ui/SolarWidget.cpp        src/ui/SolarWidget.h
   src/ui/FilterBox.cpp          src/ui/FilterBox.h
+  src/ui/Theme.h
   src/app/MainWindow.cpp        src/app/MainWindow.h
   src/app/MainWindowTuning.cpp  src/app/MainWindowOps.cpp
   src/app/MainWindowTools.cpp   src/app/MainWindowWeather.cpp

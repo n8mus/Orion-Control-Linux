@@ -4,6 +4,7 @@
 // here is API — it exists so the one giant .cpp could be split into files
 // that don't collide when several features land at once.
 #pragma once
+#include "ui/Theme.h"
 #include <QAbstractButton>
 #include <QEvent>
 #include <QMenu>
@@ -66,7 +67,7 @@ inline int bwMaxFor(Mode m) { return m == Mode::AM ? 9000 : 6000; }
 // The console's dark chrome, shared by every toolbar button and dropdown
 // (verbatim what the DISPLAY/SPOTS buttons have always used).
 inline const char* kToolBtnStyle =
-    "QToolButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;"
+    "QToolButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
     " border-radius: 3px; font-size: 11px; padding: 2px 8px; }"
     "QToolButton::menu-indicator { image: none; }";
 
@@ -74,10 +75,10 @@ inline const char* kToolBtnStyle =
 // rest, white on blue while lit — a box shown, a window open, a feature on.
 // Every button in the sidebar grid (menus, tools, box toggles) wears it.
 inline const char* kSideBtnStyle =
-    "QToolButton { background: #1c2430; color: #8fa3b8; border: 1px solid #2a3644;"
+    "QToolButton { background: " CLR_FIELD "; color: " CLR_LABEL "; border: 1px solid " CLR_LINE ";"
     " border-radius: 3px; font-size: 11px; font-weight: bold; padding: 2px 3px; }"
-    "QToolButton:hover { border-color: #4a5a6e; }"
-    "QToolButton:checked { background: #2b5c8a; color: #ffffff; border-color: #3d7ab6; }"
+    "QToolButton:hover { border-color: " CLR_HOVER "; }"
+    "QToolButton:checked { background: " CLR_LIT "; color: #ffffff; border-color: " CLR_LIT_EDGE "; }"
     "QToolButton::menu-indicator { image: none; }";
 
 // Keeps a checkable button lit while its window is up (LOG, CW, EQ): a
@@ -136,19 +137,19 @@ inline void styleMenu(QMenu* m) {
     m->installEventFilter(new MenuStayOpen(m));
     m->setAttribute(Qt::WA_TranslucentBackground);  // real rounded corners
     m->setStyleSheet(
-        "QMenu { background-color: #141b24; color: #c8d4e0;"
-        " border: 1px solid #2a3644; border-radius: 6px; padding: 6px;"
+        "QMenu { background-color: " CLR_PANEL "; color: " CLR_TEXT ";"
+        " border: 1px solid " CLR_LINE "; border-radius: 6px; padding: 6px;"
         " font-size: 13px; }"
         "QMenu::item { background: transparent; padding: 6px 16px;"
         " border-radius: 4px; }"
-        "QMenu::item:selected { background: #2a3644; }"
+        "QMenu::item:selected { background: " CLR_LINE "; }"
         "QMenu::item:disabled { color: #5a6b7d; }"
-        "QMenu::separator { height: 1px; background: #2a3644; margin: 6px 8px; }"
+        "QMenu::separator { height: 1px; background: " CLR_LINE "; margin: 6px 8px; }"
         "QMenu::indicator { width: 14px; height: 14px; }"
         "QMenu::indicator:checked { background: #3f7cb4;"
-        " border: 1px solid #5db2f0; border-radius: 3px; }"
-        "QMenu::indicator:unchecked { background: #1c2430;"
-        " border: 1px solid #2a3644; border-radius: 3px; }");
+        " border: 1px solid " CLR_ACCENT "; border-radius: 3px; }"
+        "QMenu::indicator:unchecked { background: " CLR_FIELD ";"
+        " border: 1px solid " CLR_LINE "; border-radius: 3px; }");
 }
 
 } // namespace ttc

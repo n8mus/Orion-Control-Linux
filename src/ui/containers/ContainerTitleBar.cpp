@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ported from AetherSDR (src/gui/containers, GPL-3.0) — see the header.
+#include "ui/Theme.h"
 #include "ui/containers/ContainerTitleBar.h"
 
 #include <QGuiApplication>
@@ -49,7 +50,7 @@ ContainerTitleBar::ContainerTitleBar(const QString& title, QWidget* parent)
     lay->setSpacing(4);
 
     auto* grip = new QLabel(QString::fromUtf8("\xe2\x8b\xae\xe2\x8b\xae"), this);  // ⋮⋮
-    grip->setStyleSheet("QLabel { background: transparent; color: #8fa3b8;"
+    grip->setStyleSheet("QLabel { background: transparent; color: " CLR_LABEL ";"
                         " font-size: 10px; border: none; }");
     lay->addWidget(grip);
     title_ = new QLabel(title, this);

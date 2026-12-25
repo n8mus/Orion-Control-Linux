@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "contest/QtcDialog.h"
 
 #include <QHBoxLayout>
@@ -29,19 +30,19 @@ QtcDialog::QtcDialog(ContestDb* db,
     // Same dark look as the tuner dialogs and the rest of the console.
     setStyleSheet(
         "QDialog { background: #11161d; }"
-        "QLabel { color: #c8d4e0; }"
-        "QLineEdit { background: #1c2430; color: #e8eef5; border: 1px solid"
-        " #2a3644; padding: 3px 6px; selection-background-color: #3a4a5c; }"
-        "QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid"
-        " #2a3644; padding: 4px 10px; }"
+        "QLabel { color: " CLR_TEXT "; }"
+        "QLineEdit { background: " CLR_FIELD "; color: #e8eef5; border: 1px solid"
+        " " CLR_LINE "; padding: 3px 6px; selection-background-color: #3a4a5c; }"
+        "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid"
+        " " CLR_LINE "; padding: 4px 10px; }"
         "QPushButton:hover { background: #243040; }"
         "QPushButton:disabled { color: #4a5868; }"
-        "QTableWidget { background: #0b1016; color: #c8d4e0; border: 1px"
-        " solid #2a3644; gridline-color: #1c2430;"
-        " selection-background-color: #2b5c8a; selection-color: #ffffff; }"
-        "QHeaderView::section { background: #1c2430; color: #8fa3b8;"
+        "QTableWidget { background: #0b1016; color: " CLR_TEXT "; border: 1px"
+        " solid " CLR_LINE "; gridline-color: " CLR_FIELD ";"
+        " selection-background-color: " CLR_LIT "; selection-color: #ffffff; }"
+        "QHeaderView::section { background: " CLR_FIELD "; color: " CLR_LABEL ";"
         " border: none; padding: 3px 8px; font-weight: bold; }"
-        "QTableCornerButton::section { background: #1c2430; border: none; }");
+        "QTableCornerButton::section { background: " CLR_FIELD "; border: none; }");
     auto* lay = new QVBoxLayout(this);
 
     // Send | Receive — shown for WAE RTTY only.
@@ -53,7 +54,7 @@ QtcDialog::QtcDialog(ContestDb* db,
         rcvTab_ = new QPushButton("Receive", modeRow_);
         for (QPushButton* b : {sendTab_, rcvTab_}) {
             b->setCheckable(true);
-            b->setStyleSheet("QPushButton:checked { background:#2b5c8a;"
+            b->setStyleSheet("QPushButton:checked { background:" CLR_LIT ";"
                              " color:#ffffff; }");
             b->setMinimumWidth(80);
             mr->addWidget(b);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "ui/Theme.h"
 #include "ui/TxBar.h"
 
 #include <QApplication>
@@ -19,33 +20,30 @@ TxBar::TxBar(QWidget* parent) : QWidget(parent) {
     QPalette pal = palette();
     pal.setColor(QPalette::Window, QColor(0x10, 0x15, 0x1c));
     setPalette(pal);
-    setStyleSheet(R"(
-        QLabel { color: #8fa3b8; font-size: 10px; font-weight: bold; }
-        QLabel[valueLabel="true"] { color: #c8d4e0; font-weight: normal; font-size: 11px; }
-        QPushButton { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;
-                      border-radius: 3px; font-size: 11px; min-height: 24px;
-                      padding: 0 10px; }
-        QPushButton:hover { background: #26303e; }
-        QPushButton:checked { background: #2b5c8a; color: #ffffff; border-color: #3f7cb4; }
-        QPushButton#amp:checked { background: #8a5c2b; border-color: #b47c3f; }
-        QPushButton#prof { padding: 0 7px; font-size: 10px; border-radius: 8px; }
-        QPushButton#prof:checked { background: #1f7a45; border-color: #3ecf7a; }
-        QPushButton#dvr { padding: 0 7px; font-size: 10px; border-radius: 8px; }
-        QPushButton#dvr[dvrState="tx"]   { background: #8a2727; color: #ffffff;
-                                           border-color: #e05d5d; }
-        QPushButton#dvr[dvrState="rec"]  { background: #1f4f8a; color: #ffffff;
-                                           border-color: #4f8fe0; }
-        QPushButton#dvr[dvrState="play"] { background: #1f7a45; color: #ffffff;
-                                           border-color: #3ecf7a; }
-        QPushButton#dvr[vkEmpty="true"] { color: #5c6b7a; }
-        QPushButton#live:checked { background: #8a5c2b; color: #ffffff;
-                                   border-color: #e8b04a; }
-        QSpinBox { background: #1c2430; color: #c8d4e0; border: 1px solid #2a3644;
-                   font-size: 11px; }
-        QSlider::groove:horizontal { height: 4px; background: #2a3644; border-radius: 2px; }
-        QSlider::handle:horizontal { width: 12px; margin: -5px 0; border-radius: 6px;
-                                     background: #6aa5d8; }
-    )");
+    setStyleSheet(
+        "QLabel { color: " CLR_LABEL "; font-size: 10px; font-weight: bold; }"
+        "QLabel[valueLabel=\"true\"] { color: " CLR_TEXT "; font-weight: normal; font-size: 11px; }"
+        "QPushButton { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
+        " border-radius: 3px; font-size: 11px; min-height: 24px;"
+        " padding: 0 10px; }"
+        "QPushButton:hover { background: #26303e; }"
+        "QPushButton:checked { background: " CLR_LIT "; color: #ffffff; border-color: #3f7cb4; }"
+        "QPushButton#amp:checked { background: #8a5c2b; border-color: #b47c3f; }"
+        "QPushButton#prof { padding: 0 7px; font-size: 10px; border-radius: 8px; }"
+        "QPushButton#prof:checked { background: #1f7a45; border-color: #3ecf7a; }"
+        "QPushButton#dvr { padding: 0 7px; font-size: 10px; border-radius: 8px; }"
+        "QPushButton#dvr[dvrState=\"tx\"]   { background: #8a2727; color: #ffffff;"
+        " border-color: #e05d5d; }"
+        "QPushButton#dvr[dvrState=\"rec\"]  { background: #1f4f8a; color: #ffffff;"
+        " border-color: #4f8fe0; }"
+        "QPushButton#dvr[dvrState=\"play\"] { background: #1f7a45; color: #ffffff;"
+        " border-color: #3ecf7a; }"
+        "QPushButton#dvr[vkEmpty=\"true\"] { color: #5c6b7a; }"
+        "QPushButton#live:checked { background: #8a5c2b; color: #ffffff;"
+        " border-color: " CLR_AMBER "; }"
+        "QSpinBox { background: " CLR_FIELD "; color: " CLR_TEXT "; border: 1px solid " CLR_LINE ";"
+        " font-size: 11px; }"
+        CSS_SLIDER_SMALL);
 
     auto* lay = new QHBoxLayout(this);
     lay->setContentsMargins(8, 2, 8, 2);
