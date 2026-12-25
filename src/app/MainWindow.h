@@ -17,6 +17,8 @@ class QTimer;
 class QChronoTimer;
 class QSlider;
 class QLabel;
+class QCheckBox;
+class QComboBox;
 class QToolButton;
 class QLineEdit;
 class QUdpSocket;
@@ -129,6 +131,85 @@ private slots:
     void onPassbandChanged(int loHz, int hiHz);
 
 private:
+    // The constructor's sections, called once each and IN THIS ORDER: later
+    // ones use widgets the earlier ones made. One subject per function.
+    // MainWindow.cpp
+    void setupWidgets();              // panadapter, meter, panel, VFO readouts
+    void setupTopStrip();             // layout host, VFO blocks, routing
+    void setupZoom();
+    void placeSideBoxes();
+    void setupRigctld();              // the :4532 server
+    void setupReviewHooks();          // TTC_* headless review switches
+    void startRadio();                // open the port, start polling
+    void gateControls();              // gray out what this radio can't do
+    void finishLayout();
+    // MainWindowDisplay.cpp
+    void setupDisplayMenu();
+    void setupDisplaySettings(const QString& stationCall);
+    void setupMarkers();
+    // MainWindowSpots.cpp
+    void setupSpotsMenu(const QString& stationCall);
+    void setupSpotFeed();             // skimmers, watch list -> pushSpots()
+    void setupLogSync();              // station log + cqrlog mirror
+    void setupSpotSources();          // cluster, POTA, FreeDV, WSJT-X switches
+    void setupFreedvReporting();
+    void pushSpots();                 // every source -> labels on the map
+    // MainWindowControls.cpp
+    void setupAudio();
+    void setupPanTuning();
+    void setupModeReports();
+    void setupNotch();
+    void setupReceiveReports();
+    void setupModeButtons();
+    void setupBandButtons();
+    void setupVfos();
+    void applyVfoColors();            // red = the transmitting VFO
+    void setupReceiveControls();
+    void setupPanDrags();             // VFO B, passband, notch drags
+    void setupFilterBox();
+    void setupDialFollow();
+    void setupShortcuts();            // Z, X, Space
+    // MainWindowTx.cpp
+    void setupMeters();
+    void setupTxBar();
+    void setupDvr();
+    void setupTxReports();
+    void setupWattmeter();
+#ifdef HAVE_SDRPLAY
+    // MainWindowSdr.cpp
+    void setupSdrMenu();
+    void setupRadioMenu();            // which radio, TX audio (Omni VII)
+    void setupSdrInputs();            // antenna, broadcast notch, notch mode
+    void setupIqRecorder();
+    void setupSdrGain();
+    void setupTxMonitor();
+    void setupSdrInputActions();
+    void setupIqChain();              // IQ -> FFT, skimmers, recorder
+    void onIqBlock(const IqBlock& iq);   // USB callback: copy and go
+    void setupIqSource();             // replay file or the RSP2
+    QToolButton* sdrBtn_       = nullptr;
+    QMenu*       sdrMenu_      = nullptr;
+    QAction*     antAAct_      = nullptr;
+    QAction*     antBAct_      = nullptr;
+    QAction*     bcNotchAct_   = nullptr;
+    QAction*     notchModeAct_ = nullptr;
+    QSlider*     ifGainSl_     = nullptr;
+    QLabel*      ifGainVal_    = nullptr;
+    QComboBox*   lnaBox_       = nullptr;
+    QCheckBox*   autoLnaBox_   = nullptr;
+#endif
+    // SPOTS menu entries the feed reads (spotsOnAct_, fdvSpotsAct_ below).
+    QAction* dxSpotsAct_    = nullptr;
+    QAction* potaSpotsAct_  = nullptr;
+    QAction* ft8SpotsAct_   = nullptr;
+    QAction* wsjtSpotsAct_  = nullptr;
+    QAction* rttySpotsAct_  = nullptr;
+    QAction* n1DupesAct_    = nullptr;
+    QAction* areaCustomAct_ = nullptr;
+    QAction* spotsClearAct_ = nullptr;
+    QAction* watchEditAct_  = nullptr;
+    QAction* watchBeepAct_  = nullptr;
+    QVector<QAction*> areaActs_;
     // Second-deck tool builders (MainWindowTools.cpp) — one per feature,
     // called once from the constructor. New tools: add a function there
     // and a call in the constructor; buttons go on topLay2_.

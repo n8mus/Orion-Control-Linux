@@ -78,7 +78,9 @@ add_executable(tentec-console
   src/app/MainWindow.cpp        src/app/MainWindow.h
   src/app/MainWindowTuning.cpp  src/app/MainWindowOps.cpp
   src/app/MainWindowTools.cpp   src/app/MainWindowWeather.cpp
-  src/app/MainWindowRtty.cpp
+  src/app/MainWindowRtty.cpp    src/app/MainWindowDisplay.cpp
+  src/app/MainWindowSpots.cpp   src/app/MainWindowControls.cpp
+  src/app/MainWindowTx.cpp      src/app/MainWindowSdr.cpp
   src/app/MainWindowInternal.h
   src/rtty/Ita2.cpp             src/rtty/Ita2.h
   src/rtty/RttyDemod.cpp        src/rtty/RttyDemod.h

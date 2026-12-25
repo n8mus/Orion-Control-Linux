@@ -5,6 +5,7 @@
 // that don't collide when several features land at once.
 #pragma once
 #include "ui/Theme.h"
+#include <QColor>
 #include <QAbstractButton>
 #include <QEvent>
 #include <QMenu>
@@ -15,6 +16,12 @@
 #include "radio/RadioController.h"
 
 namespace ttc {
+
+// VFO readouts follow the TX role: red = the transmitting VFO.
+inline const QColor kVfoTxRed(230, 95, 95), kVfoRxGreen(62, 190, 112);
+
+// Which radio this run drives: TTC_RADIO, else the radio/model setting.
+QString radioModelChoice();
 
 // Offset-LO tuning (PowerSDR if_freq): the SDR always captures this far above
 // the dial so its zero-IF DC artifact can never sit on the tuned frequency.

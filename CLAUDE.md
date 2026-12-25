@@ -210,11 +210,24 @@ QRN spike gate, measured on a live lightning night's own capture.
   bins↔frequency goes through `absHz = LO + (bin - n/2) * binHz`.
   Constants + `edgesFromRig()` passband math live in
   `src/app/MainWindowInternal.h`.
-- **MainWindow** is several translation units, same class:
-  `MainWindow.cpp` (constructor: layout, menus, radio polling wiring),
-  `MainWindowTools.cpp` (second-deck tools), `MainWindowTuning.cpp`
-  (tune/zap/filters/notch), `MainWindowOps.cpp` (band stack, TX profiles,
-  DVR, 60 m channels).
+- **MainWindow** is several translation units, same class. The constructor
+  (`MainWindow.cpp`) is only a list of calls, IN ORDER: each `setup*()` is one
+  subject, and later ones use widgets the earlier ones made. New code goes in
+  the section it belongs to (or a new `setup*()` + one call), never back into
+  the constructor. `MainWindow.cpp` (window, layout, radio start-up),
+  `MainWindowDisplay.cpp` (DISPLAY menu, markers), `MainWindowSpots.cpp`
+  (SPOTS menu, sources, `pushSpots()`, log sync), `MainWindowControls.cpp`
+  (tuning, VFOs, modes, bands, filters, radio reports), `MainWindowTx.cpp`
+  (TX bar, DVR, meters), `MainWindowSdr.cpp` (SDR menu, gain, IQ chain;
+  compiled only with SDRplay), `MainWindowTools.cpp` (second-deck tools),
+  `MainWindowTuning.cpp` (tune/zap/filters/notch), `MainWindowOps.cpp` (band
+  stack, TX profiles, DVR, 60 m channels), `MainWindowRtty.cpp`,
+  `MainWindowWeather.cpp`.
+- **Shared looks and names** (2026-12-25): colors, hint text and slider
+  styles are the `CLR_*` / `CSS_*` macros in `src/ui/Theme.h`; a settings name
+  used more than once is a `ttc::key::` constant in `src/util/Keys.h`. Add new
+  ones there, not as strings in place. NEVER change a string in Keys.h: it is
+  the name in the operator's saved settings.
 - **Interop pattern — the console is the single master of each shared
   resource**, everything else connects to a service it exposes:
   rig = rigctld server `:4532` (fldigi/cqrlog/wsjt-x point here);
@@ -232,7 +245,7 @@ QRN spike gate, measured on a live lightning night's own capture.
     session dials/connects the console takes DIG and refuses LIVE/RADE/VK/MOX.
   New integrations should follow this pattern, not grab devices.
 - **Spot pipeline**: sources (cluster telnet, POTA API, own skimmer) →
-  `pushSpots` lambda in MainWindow.cpp → `PanadapterWidget::setSpots`.
+  `MainWindow::pushSpots()` (MainWindowSpots.cpp) → `PanadapterWidget::setSpots`.
   Kinds: 'D' DX yellow, 'P' POTA green, 'F' FT8 cyan, 'S' skimmer violet,
   'V' FreeDV orange (`FreeDvReporter`, qso.freedv.org view-only, Qt WebSockets:
   every online station, every band, in the spot table — ON AIR / TX n min
