@@ -2,6 +2,7 @@
 #include "radio/TenTecOmni7.h"
 
 #include "radio/RipAudio.h"
+#include "util/Keys.h"
 #include "radio/TripAudio.h"
 
 #include <QHostAddress>
@@ -97,7 +98,7 @@ bool TenTecOmni7::open(const std::string& device) {
         netPort_ = colon > 0 ? quint16(spec.mid(colon + 1).toUInt()) : 49152;
         netAddr_ = QHostAddress(host).toIPv4Address();
         if (!netAddr_ || !netPort_) return false;
-        netPass_ = quint16(QSettings().value("radio/netPasscode", 0).toUInt());
+        netPass_ = quint16(QSettings().value(key::radioNetPasscode, 0).toUInt());
         udp_ = new QUdpSocket(this);
         // Symmetric ports: the radio replies TO the CMD port, so we must own
         // it locally — an ephemeral source port gets silence (live-found
@@ -119,12 +120,12 @@ bool TenTecOmni7::open(const std::string& device) {
         if (QSettings().value("radio/ripAudio", true).toBool()) {
             rip_ = new RipAudio(this);
             rip_->start(netAddr_, netPort_, netPass_);
-            rip_->setVolume(QSettings().value("radio/ripVolume", 100).toInt());
+            rip_->setVolume(QSettings().value(key::radioRipVolume, 100).toInt());
         }
         // TX audio over Ethernet (TRIP) — created only when explicitly
         // enabled (default OFF); it streams solely while the rig is keyed,
         // driven from setPtt. No streaming happens here.
-        if (QSettings().value("radio/tripAudio", false).toBool())
+        if (QSettings().value(key::radioTripAudio, false).toBool())
             trip_ = new TripAudio(this);
         caps_.catTxControls = true;    // REMOTE mode: power/mic/proc/tune live
         // Remote work: silence the radio's speaker (*C2O, ASCII digit —
@@ -279,7 +280,7 @@ void TenTecOmni7::setPtt(bool on) {
         pttKeepalive_->start();        // radio un-keys after 5 s without this
         if (trip_)
             trip_->start(netAddr_, netPort_,
-                         QSettings().value("radio/tripSource").toString());
+                         QSettings().value(key::radioTripSource).toString());
     } else {
         if (trip_) trip_->stop();      // stop streaming before un-keying
         pttKeepalive_->stop();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "log/QrzLookup.h"
 
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 
 #include <QHash>
@@ -50,8 +51,8 @@ QrzLookup::QrzLookup(QObject* parent) : QObject(parent) {
 void QrzLookup::lookup(const QString& call) {
     const QString c = call.trimmed().toUpper();
     if (c.isEmpty()) return;
-    if (cred("up/qrzweb/user").isEmpty()
-        || cred("up/qrzweb/password").isEmpty()) {
+    if (cred(key::upQrzwebUser).isEmpty()
+        || cred(key::upQrzwebPassword).isEmpty()) {
         emit result(c, false, {}, {}, {},
                     "enter the QRZ website login under Online Logs");
         return;
@@ -65,9 +66,9 @@ void QrzLookup::lookup(const QString& call) {
 void QrzLookup::fetchKey(const QString& thenCall) {
     QUrl url("https://xmldata.qrz.com/xml/current/");
     url.setQuery(QString::fromLatin1(
-        "username=" + QUrl::toPercentEncoding(cred("up/qrzweb/user"))
+        "username=" + QUrl::toPercentEncoding(cred(key::upQrzwebUser))
         + "&password="
-        + QUrl::toPercentEncoding(cred("up/qrzweb/password"))
+        + QUrl::toPercentEncoding(cred(key::upQrzwebPassword))
         + "&agent=tentec-console"), QUrl::StrictMode);
     QNetworkReply* rep = net_->get(QNetworkRequest(url));
     connect(rep, &QNetworkReply::finished, this, [this, rep, thenCall] {

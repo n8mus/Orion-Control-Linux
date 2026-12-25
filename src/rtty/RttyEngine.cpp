@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "util/Keys.h"
 #include "rtty/RttyEngine.h"
 
 #include <QDateTime>
@@ -28,29 +29,29 @@ const QRegularExpression& callRe() {
 RttyEngine::Settings RttyEngine::loadSettings() {
     QSettings q;
     Settings s;
-    s.baud = q.value("rtty/baud", s.baud).toDouble();
-    s.shiftHz = q.value("rtty/shift", s.shiftHz).toInt();
-    s.markHz = q.value("rtty/mark", s.markHz).toInt();
-    s.reverse = q.value("rtty/reverse", s.reverse).toBool();
-    s.usos = q.value("rtty/usos", s.usos).toBool();
-    s.diddle = q.value("rtty/diddle", s.diddle).toBool();
-    s.txLevelDb = q.value("rtty/txLevelDb", s.txLevelDb).toInt();
-    s.squelch = q.value("rtty/squelch", s.squelch).toDouble();
-    s.afc = q.value("rtty/afc", s.afc).toBool();
+    s.baud = q.value(key::rttyBaud, s.baud).toDouble();
+    s.shiftHz = q.value(key::rttyShift, s.shiftHz).toInt();
+    s.markHz = q.value(key::rttyMark, s.markHz).toInt();
+    s.reverse = q.value(key::rttyReverse, s.reverse).toBool();
+    s.usos = q.value(key::rttyUsos, s.usos).toBool();
+    s.diddle = q.value(key::rttyDiddle, s.diddle).toBool();
+    s.txLevelDb = q.value(key::rttyTxLevelDb, s.txLevelDb).toInt();
+    s.squelch = q.value(key::rttySquelch, s.squelch).toDouble();
+    s.afc = q.value(key::rttyAfc, s.afc).toBool();
     return s;
 }
 
 void RttyEngine::saveSettings(const Settings& s) {
     QSettings q;
-    q.setValue("rtty/baud", s.baud);
-    q.setValue("rtty/shift", s.shiftHz);
-    q.setValue("rtty/mark", s.markHz);
-    q.setValue("rtty/reverse", s.reverse);
-    q.setValue("rtty/usos", s.usos);
-    q.setValue("rtty/diddle", s.diddle);
-    q.setValue("rtty/txLevelDb", s.txLevelDb);
-    q.setValue("rtty/squelch", s.squelch);
-    q.setValue("rtty/afc", s.afc);
+    q.setValue(key::rttyBaud, s.baud);
+    q.setValue(key::rttyShift, s.shiftHz);
+    q.setValue(key::rttyMark, s.markHz);
+    q.setValue(key::rttyReverse, s.reverse);
+    q.setValue(key::rttyUsos, s.usos);
+    q.setValue(key::rttyDiddle, s.diddle);
+    q.setValue(key::rttyTxLevelDb, s.txLevelDb);
+    q.setValue(key::rttySquelch, s.squelch);
+    q.setValue(key::rttyAfc, s.afc);
 }
 
 RttyEngine::RttyEngine(QObject* parent) : QObject(parent) {

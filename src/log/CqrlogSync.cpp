@@ -13,6 +13,7 @@
 #include <QUdpSocket>
 
 #include "log/Adif.h"
+#include "util/Keys.h"
 #include "log/LogDb.h"
 
 namespace ttc {
@@ -28,7 +29,7 @@ QString cqrlogHome() {
 QString cqrlogDbName() {
     QSettings login(cqrlogHome() + "/.config/cqrlog/cqrlog_login.cfg",
                     QSettings::IniFormat);
-    const int n = login.value("cqrlog/LastOpenedLog",
+    const int n = login.value(key::cqrlogLastOpenedLog,
                               login.value("LastOpenedLog", 1)).toInt();
     return QString("cqrlog%1").arg(n, 3, 10, QChar('0'));
 }
@@ -56,7 +57,7 @@ int CqrlogSync::columnCount() { return kNCols; }
 
 CqrlogSync::CqrlogSync(LogDb* db, const CtyLookup* cty, QObject* parent)
     : QObject(parent), db_(db), cty_(cty) {
-    lastId_ = QSettings().value("log/cqrlogSyncId", 0).toLongLong();
+    lastId_ = QSettings().value(key::logCqrlogSyncId, 0).toLongLong();
     timer_.setInterval(2 * 60 * 1000);   // cqrlog only answers while open
     connect(&timer_, &QTimer::timeout, this, [this] { pull(); });
 }
@@ -194,7 +195,7 @@ void CqrlogSync::sendMissing(const QList<qint64>& ids) {
     if (!db_ || ids.isEmpty()) return;
     if (!udp_) udp_ = new QUdpSocket(this);
     const quint16 port =
-        quint16(QSettings().value("log/port", 2334).toInt());
+        quint16(QSettings().value(key::logPort, 2334).toInt());
     int i = 0;
     for (const qint64 id : ids) {
         const Qso q = db_->qso(id);
@@ -237,7 +238,7 @@ void CqrlogSync::pull() {
             added = db_->importAdif(buf, cty_);   // near-dups skipped
         }
         lastId_ = maxId;
-        QSettings().setValue("log/cqrlogSyncId", lastId_);
+        QSettings().setValue(key::logCqrlogSyncId, lastId_);
         if (added > 0) emit pulled(added);
         if (rows >= 2000) pullSoon(500); // more batches behind this one
     });

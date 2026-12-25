@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui/Theme.h"
 #include "ui/WinKeyerPanel.h"
+#include "util/Keys.h"
 #include "cw/WinKeyer.h"
 
 #include <QAbstractSpinBox>
@@ -373,10 +374,10 @@ void WinKeyerPanel::buildSendingGroup(QVBoxLayout* lay) {
     QSettings s;
 
     wpm_ = addRow(v, "Speed (WPM)", "",
-        5, 99, s.value("cw/wpm", 25).toInt(), "wpm",
+        5, 99, s.value(key::cwWpm, 25).toInt(), "wpm",
         [this](int val) {
             if (wk_) wk_->setSpeed(val);
-            QSettings().setValue("cw/wpm", val);  // shared with the CW window
+            QSettings().setValue(key::cwWpm, val);  // shared with the CW window
         });
 
     farns_ = addRow(v, "Farnsworth",
@@ -451,7 +452,7 @@ void WinKeyerPanel::buildPaddleGroup(QVBoxLayout* lay) {
     QSettings s;
 
     manageMode_ = new QCheckBox("Let the console manage these", this);
-    manageMode_->setChecked(s.value("cw/wk/manageMode", false).toBool());
+    manageMode_->setChecked(s.value(key::cwWkManageMode, false).toBool());
     v->addWidget(manageMode_);
     auto* warn = new QLabel(
         "The keyer cannot report these back — its \"get values\" command "
@@ -508,7 +509,7 @@ void WinKeyerPanel::buildPaddleGroup(QVBoxLayout* lay) {
         connect(c, &QCheckBox::toggled, this, pushMode);
 
     const auto gate = [this, pushMode](bool on) {
-        QSettings().setValue("cw/wk/manageMode", on);
+        QSettings().setValue(key::cwWkManageMode, on);
         keyMode_->setEnabled(on);
         swap_->setEnabled(on);
         autospace_->setEnabled(on);
@@ -555,9 +556,9 @@ void WinKeyerPanel::buildPresetRow(QVBoxLayout* lay) {
         if (n.isEmpty()) return;
         QSettings s;
         s.remove("winkeyer/preset/" + n);
-        QStringList all = s.value("winkeyer/presets").toStringList();
+        QStringList all = s.value(key::winkeyerPresets).toStringList();
         all.removeAll(n);
-        s.setValue("winkeyer/presets", all);
+        s.setValue(key::winkeyerPresets, all);
         refreshPresetList();
     });
     connect(fact, &QPushButton::clicked, this, [this] {
@@ -573,7 +574,7 @@ void WinKeyerPanel::refreshPresetList() {
     if (!presets_) return;
     const QString cur = presets_->currentText();
     presets_->clear();
-    presets_->addItems(QSettings().value("winkeyer/presets").toStringList());
+    presets_->addItems(QSettings().value(key::winkeyerPresets).toStringList());
     if (!cur.isEmpty()) presets_->setCurrentText(cur);
 }
 
@@ -591,8 +592,8 @@ void WinKeyerPanel::savePreset(const QString& name) {
     s.setValue(k + "pttTail",     pttTail_->value());
     s.setValue(k + "switchpoint", switchpoint_->value());
     s.setValue(k + "sidetone",    sidetone_->currentData().toInt());
-    QStringList all = s.value("winkeyer/presets").toStringList();
-    if (!all.contains(name)) { all << name; s.setValue("winkeyer/presets", all); }
+    QStringList all = s.value(key::winkeyerPresets).toStringList();
+    if (!all.contains(name)) { all << name; s.setValue(key::winkeyerPresets, all); }
 }
 
 void WinKeyerPanel::applyPreset(const QString& name) {

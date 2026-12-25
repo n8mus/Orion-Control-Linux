@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 #include <QVariant>
 
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 #include "util/LogbookIndex.h"
 
@@ -415,7 +416,7 @@ int LogDb::importAdif(QIODevice& in, const CtyLookup* cty, QString* err) {
         // its last run; contacts that just arrived by import were mostly
         // confirmed long before, so they would never get their CFMD. Make
         // the next download fetch the whole history.
-        QSettings().remove("up/lotw/qslSince");
+        QSettings().remove(key::upLotwQslSince);
         emit changed();
     }
     return added;

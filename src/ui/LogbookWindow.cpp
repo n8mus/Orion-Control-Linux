@@ -23,6 +23,7 @@
 #include "log/LogDb.h"
 #include "log/QslUploader.h"
 #include "ui/OnlineLogsDialog.h"
+#include "util/Keys.h"
 #include "ui/QsoEditDialog.h"
 
 namespace ttc {
@@ -54,7 +55,7 @@ LogbookWindow::LogbookWindow(LogDb* db, const CtyLookup* cty,
     : QDialog(parent), db_(db), cty_(cty), uploader_(uploader) {
     setModal(false);
     setWindowTitle("Logbook — " +
-                   QSettings().value("station/callsign", "").toString());
+                   QSettings().value(key::stationCallsign, "").toString());
     resize(880, 520);
     setStyleSheet(
         "QDialog { background: " CLR_PANEL "; color: " CLR_BRIGHT "; font-size: 14px; }"

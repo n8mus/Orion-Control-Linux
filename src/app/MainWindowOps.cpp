@@ -12,6 +12,7 @@
 #include "ui/TuneDialogs.h"
 #include "ui/VoiceEqDialog.h"
 #include "audio/VoiceEq.h"
+#include "util/Keys.h"
 #include "audio/LiveVoice.h"
 #include <QSignalBlocker>
 
@@ -87,8 +88,8 @@ void MainWindow::dvrPlayOverAir(const QString& wav, int slot) {
         // monitor for this playback (TripAudio re-reads tripSource at every
         // key, so this is live); dvrStopped restores the operator's source.
         QSettings s;
-        dvrTripSrcSave_ = s.value("radio/tripSource").toString();
-        s.setValue("radio/tripSource", "TRIP_digital.monitor");
+        dvrTripSrcSave_ = s.value(key::radioTripSource).toString();
+        s.setValue(key::radioTripSource, "TRIP_digital.monitor");
         dvrAutoDig_ = false;                       // no line-in gain dance
         dvrTxPlayback_ = true;
         radio_->setPtt(true);                      // TRIP starts on the monitor
@@ -132,7 +133,7 @@ void MainWindow::dvrStopped() {
                 setDigitalMode(false);             // voice mic/proc come back
             }
             if (!dvrTripSrcSave_.isEmpty()) {      // remote clip: mic back on TRIP
-                QSettings().setValue("radio/tripSource", dvrTripSrcSave_);
+                QSettings().setValue(key::radioTripSource, dvrTripSrcSave_);
                 dvrTripSrcSave_.clear();
             }
         });
@@ -380,7 +381,7 @@ void MainWindow::showVoiceEq() {
             }
         });
         meterTick->start();
-        const QVariant thr = QSettings().value("live/pickupDb");
+        const QVariant thr = QSettings().value(key::livePickupDb);
         dlg->setPickupThreshold(thr.isValid() ? thr.toFloat()
                                               : std::numeric_limits<float>::quiet_NaN());
         connect(dlg, &VoiceEqDialog::calibrateStartRequested, this, [this] {
@@ -424,7 +425,7 @@ void MainWindow::showVoiceEq() {
             // Back off ~0.3 s for the reaction time; 2 dB/s makes that 0.6 dB.
             const double db = kCalStartDb
                 + kCalDbPerSec * std::max(0.0, calClock_.elapsed() / 1000.0 - 0.3);
-            QSettings().setValue("live/pickupDb", db);
+            QSettings().setValue(key::livePickupDb, db);
             if (vkEqDlg_) vkEqDlg_->setPickupThreshold(float(db));
             stopPickupCal(QString("SignaLink picks up at about %1 dBFS — the amber "
                                   "mark. Keep your voice above it.").arg(db, 0, 'f', 0));
@@ -459,7 +460,7 @@ void MainWindow::refreshVkLoaded() {
 // on a SignaLink station that IS the radio codec, and the voice keyer
 // would record the receiver instead of the operator.
 QString MainWindow::vkMicSource(QString* why) const {
-    const QString chosen = QSettings().value("dvr/micSource").toString();
+    const QString chosen = QSettings().value(key::dvrMicSource).toString();
     if (!chosen.isEmpty()) {
         for (const ClipDeck::Source& s : ClipDeck::sources())
             if (s.node == chosen) return chosen;
@@ -514,7 +515,7 @@ bool MainWindow::playVoiceSlot(int slot) {
         return false;
     }
     if (radioDevUsed_.startsWith("udp:")) {
-        if (!QSettings().value("radio/tripAudio", false).toBool()) {
+        if (!QSettings().value(key::radioTripAudio, false).toBool()) {
             statusBar()->showMessage(
                 "VK: turn on TX audio first (SDR ▸ TX audio ▸ Mic or "
                 "Digital) — the keyed radio takes the Ethernet stream");
@@ -606,7 +607,7 @@ static constexpr int64_t kSwrEdgeMarginHz = 1000;
 // which is what a station without an LP-100A always gets.
 bool MainWindow::meterSwrReady() const {
     return txMeter_ && txMeter_->isAlive()
-           && QSettings().value("swr/source", "meter").toString() != "radio";
+           && QSettings().value(key::swrSource, "meter").toString() != "radio";
 }
 
 // The operator's meter is configured and its port opened, but it has never
@@ -616,7 +617,7 @@ bool MainWindow::meterSwrReady() const {
 // Choosing the radio deliberately (swr/source=radio) is not a fault.
 bool MainWindow::meterConfiguredButSilent() const {
     return txMeter_ && !txMeter_->isAlive()
-           && QSettings().value("swr/source", "meter").toString() != "radio";
+           && QSettings().value(key::swrSource, "meter").toString() != "radio";
 }
 
 // The antenna picker, shared by the SWR menu and the tuner box's menu:
@@ -625,13 +626,13 @@ bool MainWindow::meterConfiguredButSilent() const {
 void MainWindow::setAntenna(const QString& ant) {
     curAntenna_ = ant;
     QSettings s;
-    s.setValue("swr/currentAntenna", curAntenna_);
+    s.setValue(key::swrCurrentAntenna, curAntenna_);
     // Remember it for the band the TX dial is on: the Moxon is a 40 m
     // antenna, the KT34 lives on 20/15/10 — coming back to a band should
     // bring back the antenna that was in use there (operator, 2026-11-07).
     const int band = bandIndexOf(txDialHz());
     if (band >= 0)
-        s.setValue(QString("swr/antennaByBand/%1").arg(kBands[band].label),
+        s.setValue(QString(key::swrAntennaByBand).arg(kBands[band].label),
                    curAntenna_);
     refreshSwrOverlay();
 }
@@ -639,12 +640,12 @@ void MainWindow::setAntenna(const QString& ant) {
 void MainWindow::recallBandAntenna(int band) {
     if (band < 0) return;
     const QVariant v = QSettings().value(
-        QString("swr/antennaByBand/%1").arg(kBands[band].label));
+        QString(key::swrAntennaByBand).arg(kBands[band].label));
     if (!v.isValid()) return;                      // never been here: keep it
     const QString ant = v.toString();
     if (ant == curAntenna_) return;
     curAntenna_ = ant;
-    QSettings().setValue("swr/currentAntenna", curAntenna_);
+    QSettings().setValue(key::swrCurrentAntenna, curAntenna_);
     statusBar()->showMessage(
         QString("Antenna: %1 (last used on %2 m)")
             .arg(ant.isEmpty() ? "(unlabeled)" : ant, kBands[band].label), 4000);
@@ -659,7 +660,7 @@ void MainWindow::fillAntennaMenu(QMenu* antMenu) {
     unlabeled->setChecked(curAntenna_.isEmpty());
     antGroup->addAction(unlabeled);
     connect(unlabeled, &QAction::triggered, this, [this] { setAntenna({}); });
-    for (const QString& name : QSettings().value("swr/antennas").toStringList()) {
+    for (const QString& name : QSettings().value(key::swrAntennas).toStringList()) {
         QAction* a = antMenu->addAction(name);
         a->setCheckable(true);
         a->setChecked(curAntenna_ == name);
@@ -674,7 +675,7 @@ void MainWindow::fillAntennaMenu(QMenu* antMenu) {
         const QString name = typed.trimmed();
         if (name.isEmpty()) return;
         QSettings s;
-        QStringList known = s.value("swr/antennas").toStringList();
+        QStringList known = s.value(key::swrAntennas).toStringList();
         // Nudge consistent naming rather than silently forking history —
         // a near-duplicate almost always means "I forgot how I spelled
         // it last time", not "this is a genuinely different antenna".
@@ -688,7 +689,7 @@ void MainWindow::fillAntennaMenu(QMenu* antMenu) {
             }
         if (!known.contains(name)) {
             known << name;
-            s.setValue("swr/antennas", known);
+            s.setValue(key::swrAntennas, known);
         }
         setAntenna(name);
     });
@@ -725,9 +726,9 @@ void MainWindow::showSwrMenu(const QPoint& globalPos) {
     }
     QAction* show = m->addAction(QStringLiteral("Show SWR plots"));
     show->setCheckable(true);
-    show->setChecked(QSettings().value("swr/show", true).toBool());
+    show->setChecked(QSettings().value(key::swrShow, true).toBool());
     connect(show, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("swr/show", on);
+        QSettings().setValue(key::swrShow, on);
         pan_->setShowSwr(on);
     });
     // Smith chart — only for runs with impedance, i.e. LP-100A sweeps.
@@ -957,7 +958,7 @@ void MainWindow::stopSwrSweep(bool completed) {
         // couple of runs for display.
         swrRuns_[swrKey(run.ant, run.band)].prepend(run);
         saveSwrRuns();
-        QSettings().setValue("swr/show", true);
+        QSettings().setValue(key::swrShow, true);
         pan_->setShowSwr(true);
         refreshSwrOverlay();
         double minS = 99.0;
@@ -1150,7 +1151,7 @@ void MainWindow::saveSwrRuns() const {
     QJsonObject root;
     root["version"] = 2;
     root["antennas"] =
-        QJsonArray::fromStringList(QSettings().value("swr/antennas").toStringList());
+        QJsonArray::fromStringList(QSettings().value(key::swrAntennas).toStringList());
     QJsonArray runs;
     for (auto it = swrRuns_.cbegin(); it != swrRuns_.cend(); ++it) {
         for (const auto& run : it.value()) {
@@ -1224,12 +1225,12 @@ void MainWindow::loadSwrRuns() {
     // the file knows that QSettings doesn't (e.g. a config wipe).
     {
         QSettings s;
-        QStringList known = s.value("swr/antennas").toStringList();
+        QStringList known = s.value(key::swrAntennas).toStringList();
         for (const QJsonValue& v : root.value("antennas").toArray()) {
             const QString name = v.toString();
             if (!name.isEmpty() && !known.contains(name)) known << name;
         }
-        s.setValue("swr/antennas", known);
+        s.setValue(key::swrAntennas, known);
     }
     for (const QJsonValue& rv : root.value("runs").toArray()) {
         const QJsonObject ro = rv.toObject();
@@ -1260,8 +1261,8 @@ void MainWindow::setDigitalMode(bool on) {
     if (on) {
         if (lastMicGain_ > 0) {                     // remember the voice setup
             QSettings s;                            // (never persist the zeros
-            s.setValue("audio/voiceMic", lastMicGain_);       // of a digital
-            s.setValue("audio/voiceSpeech", lastSpeechProc_); // state)
+            s.setValue(key::audioVoiceMic, lastMicGain_);       // of a digital
+            s.setValue(key::audioVoiceSpeech, lastSpeechProc_); // state)
         }
         digital_ = true;                            // (gates the "learn" slots)
         radio_->setMicGain(0);
@@ -1277,9 +1278,9 @@ void MainWindow::setDigitalMode(bool on) {
             // digital session): fall back to the persisted voice setup,
             // then to sane defaults.
             QSettings s;
-            const int vm = s.value("audio/voiceMic", 51).toInt();
+            const int vm = s.value(key::audioVoiceMic, 51).toInt();
             lastMicGain_ = vm > 0 ? std::min(vm, 100) : 51;   // stored 0 = poisoned too
-            lastSpeechProc_ = std::clamp(s.value("audio/voiceSpeech", 2).toInt(), 0, 9);
+            lastSpeechProc_ = std::clamp(s.value(key::audioVoiceSpeech, 2).toInt(), 0, 9);
         }
         radio_->setAuxInputGain(0);
         radio_->setMicGain(lastMicGain_);
@@ -1367,7 +1368,7 @@ void MainWindow::saveBandMemory() {
     s.setValue(key + "mode", static_cast<int>(rigMode_));
     s.setValue(key + "bw",   rigBwHz_);
     s.setValue(key + "pbt",  rigPbtHz_);
-    s.setValue(QString("band/%1/reg").arg(kBands[curBand_].label), curReg_);
+    s.setValue(QString(key::bandReg).arg(kBands[curBand_].label), curReg_);
 }
 
 // Every frequency change funnels here (dial-follow and tuneAbsolute). Keeps
@@ -1388,7 +1389,7 @@ void MainWindow::syncBandRegister() {
         if (idx >= 0 && !is60m(idx)) {          // next press recalls, not cycles
             QSettings s;
             curReg_ = std::clamp(
-                s.value(QString("band/%1/reg").arg(kBands[idx].label), 0).toInt(),
+                s.value(QString(key::bandReg).arg(kBands[idx].label), 0).toInt(),
                 0, kStackCount - 1);
             // If we landed exactly on a stored register (the radio's band
             // button recalls the same spot we stamped), adopt its letter.
@@ -1434,7 +1435,7 @@ void MainWindow::recallStack(int band, int reg) {
     tuneAbsolute(f);                            // syncs curBand_ (may guess a register)
     curReg_ = reg;                              // explicit recall wins over the guess
     panel_->showBandStack(reg);
-    s.setValue(QString("band/%1/reg").arg(kBands[band].label), reg);
+    s.setValue(QString(key::bandReg).arg(kBands[band].label), reg);
     statusBar()->showMessage(QString("band %1m stack %2  ->  %3 MHz")
                                  .arg(kBands[band].label).arg(kStackNames[reg])
                                  .arg(f / 1e6, 0, 'f', 4));
@@ -1487,7 +1488,7 @@ void MainWindow::recall60m(int chan) {
     panel_->showPbt(0);
     refreshPassbandOverlay();
     panel_->showBandStackText(QString("STACK %1").arg(c.name));
-    QSettings().setValue("band/60/chan", chan);
+    QSettings().setValue(key::band60Chan, chan);
     statusBar()->showMessage(QString("60m %1  %2 MHz  ->  pwr %3, TX bw %4 (locked)")
                                  .arg(c.name).arg(c.dialHz / 1e6, 0, 'f', 4)
                                  .arg(c.txPwrPct).arg(c.txBwHz));
@@ -1497,7 +1498,7 @@ void MainWindow::saveMarkers() {
     QStringList out;
     for (const auto& m : markers_)
         out << QString("%1|%2").arg(m.hz).arg(m.label);
-    QSettings().setValue("panadapter/markers", out);
+    QSettings().setValue(key::panadapterMarkers, out);
     pan_->setMarkers(markers_);
 }
 
@@ -1639,7 +1640,7 @@ void MainWindow::refreshTuneBox() {
     tuneCard_->setBox(b);
     // The dropdown: antennas with settings on this band first (those are
     // the ones that work here), the rest of the station's list after.
-    QStringList all = QSettings().value("swr/antennas").toStringList();
+    QStringList all = QSettings().value(key::swrAntennas).toStringList();
     for (const QString& a : tuneTable_.antennas())
         if (!a.isEmpty() && !all.contains(a)) all << a;
     all.prepend(QString());                        // (unlabeled)
@@ -1743,7 +1744,7 @@ void MainWindow::showTuneTable() {
         connect(dlg, &TuneTableDialog::qsyRequested, this,
                 [this](qint64 hz) { tuneAbsolute(uint64_t(hz)); });
     }
-    QStringList ants = QSettings().value("swr/antennas").toStringList();
+    QStringList ants = QSettings().value(key::swrAntennas).toStringList();
     for (const QString& a : tuneTable_.antennas())
         if (!ants.contains(a)) ants << a;
     const int band = bandIndexOf(txDialHz());
@@ -1859,7 +1860,7 @@ void MainWindow::setRadeTx(bool on) {
         const bool wasLive = liveMic_;
         if (!liveMic_) setLiveMic(true);
         if (!liveMic_ || !live_) return undo("the LIVE mic path would not start");
-        const QString call = QSettings().value("station/callsign", "").toString().toUpper();
+        const QString call = QSettings().value(key::stationCallsign, "").toString().toUpper();
         if (call.isEmpty()) {
             if (!wasLive) setLiveMic(false);
             return undo("set your callsign first (Setup → Station) — it is sent at each end of over");

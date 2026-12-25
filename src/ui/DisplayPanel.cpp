@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui/Theme.h"
+#include "util/Keys.h"
 #include "ui/DisplayPanel.h"
 
 #include <QGridLayout>
@@ -49,7 +50,7 @@ void DisplayPanel::reloadShips() {
         ship_->addItem(QFileInfo(f).completeBaseName(), d.filePath(f));
     ship_->addItem(QStringLiteral("Add ship…"));
     const QString curName = QFileInfo(
-        QSettings().value("display/shipImagePath").toString())
+        QSettings().value(key::displayShipImagePath).toString())
                                 .completeBaseName();
     const int i = ship_->findText(curName);
     if (i >= 0) ship_->setCurrentIndex(i);
@@ -366,13 +367,13 @@ fill_ = new QCheckBox("Fill spectrum", this);
         // below picks the artwork.
         if (idx == 5) {
             QSettings s;
-            const QString cur = s.value("display/mapCustomPath").toString();
+            const QString cur = s.value(key::displayMapCustomPath).toString();
             const QString f = QFileDialog::getOpenFileName(
                 this, "Choose a world map image",
                 cur.isEmpty() ? QDir::homePath() : cur,
                 "Images (*.jpg *.jpeg *.png *.bmp *.webp *.avif)");
             if (!f.isEmpty()) {
-                s.setValue("display/mapCustomPath", f);
+                s.setValue(key::displayMapCustomPath, f);
             } else if (cur.isEmpty()) {
                 const QSignalBlocker b(bg_);
                 bg_->setCurrentIndex(prevBg_);
@@ -397,7 +398,7 @@ fill_ = new QCheckBox("Fill spectrum", this);
                 QDir().mkpath(shipDir());
                 const QString dst = shipDir() + "/" + QFileInfo(f).fileName();
                 QFile::copy(f, dst);
-                QSettings().setValue("display/shipImagePath", dst);
+                QSettings().setValue(key::displayShipImagePath, dst);
                 sel = QFileInfo(f).completeBaseName();
             }
             reloadShips();                         // re-sync + restore choice
@@ -406,7 +407,7 @@ fill_ = new QCheckBox("Fill spectrum", this);
                 if (i >= 0) { const QSignalBlocker b(ship_); ship_->setCurrentIndex(i); }
             }
         } else {
-            QSettings().setValue("display/shipImagePath",
+            QSettings().setValue(key::displayShipImagePath,
                                  ship_->itemData(idx).toString());
         }
         emitChanged();

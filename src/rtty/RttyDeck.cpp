@@ -36,6 +36,7 @@
 #include "rtty/RttyEngine.h"
 #include "rtty/RttyTuneWidget.h"
 #include "ui/DeckStyle.h"
+#include "util/Keys.h"
 #include "util/Bearing.h"
 #include "util/CtyLookup.h"
 #include "util/LogbookIndex.h"
@@ -94,7 +95,7 @@ RttyDeck::RttyDeck(RttyEngine* eng, LogbookIndex* idx, const CtyLookup* cty,
     {
         QSettings s;
         for (int i = 0; i < 11; ++i) {
-            const QString k = QString("rtty/fkey/F%1").arg(i + 1);
+            const QString k = QString(key::rttyFkeyF1).arg(i + 1);
             if (!s.contains(k)) s.setValue(k, QLatin1String(kDefaultFkeys[i]));
         }
     }
@@ -590,10 +591,10 @@ void RttyDeck::appendRead(const QString& text) {
 QString RttyDeck::expand(const QString& text, QString* missing) const {
     QSettings s;
     CwMacroFields f;
-    f.myCall = s.value("station/callsign").toString().toUpper();
-    f.myName = s.value("station/name").toString();
-    f.myQth = s.value("station/qth").toString();
-    f.myGrid = s.value("station/grid").toString();
+    f.myCall = s.value(key::stationCallsign).toString().toUpper();
+    f.myName = s.value(key::stationName).toString();
+    f.myQth = s.value(key::stationQth).toString();
+    f.myGrid = s.value(key::stationGrid).toString();
     f.hisCall = call_->text().trimmed().toUpper();
     if (ctx_) {
         f.hisHandle = ctx_->handle();
@@ -624,14 +625,14 @@ void RttyDeck::sendText(const QString& text) {
 
 void RttyDeck::keyFkey(int idx0) {
     if (idx0 == 11) { wipe(); return; }
-    const QString spec = QSettings().value(QString("rtty/fkey/F%1").arg(idx0 + 1)).toString();
+    const QString spec = QSettings().value(QString(key::rttyFkeyF1).arg(idx0 + 1)).toString();
     const QString text = spec.section('|', 1);
     if (text.trimmed().isEmpty()) return;
     sendText(text);
 }
 
 void RttyDeck::editFkey(int idx0) {
-    const QString key = QString("rtty/fkey/F%1").arg(idx0 + 1);
+    const QString key = QString(key::rttyFkeyF1).arg(idx0 + 1);
     const QString spec = QSettings().value(key).toString();
     QDialog d(this);
     d.setStyleSheet(darkDialogCss());
@@ -665,7 +666,7 @@ void RttyDeck::applyFkeyLabels() {
             fk_[i]->setToolTip("Clear the entry for the next contact");
             continue;
         }
-        const QString spec = s.value(QString("rtty/fkey/F%1").arg(i + 1)).toString();
+        const QString spec = s.value(QString(key::rttyFkeyF1).arg(i + 1)).toString();
         const QString label = spec.section('|', 0, 0).trimmed();
         fk_[i]->setText(QString("F%1 %2").arg(i + 1).arg(label.isEmpty() ? QStringLiteral("—") : label));
         fk_[i]->setToolTip(QString("F%1  %2\nsends:  %3\n\nclick or press F%1 · right-click to edit")
@@ -702,7 +703,7 @@ void RttyDeck::sendTypedLine() {
 void RttyDeck::requestQrz(const QString& call) {
     const QString c = call.trimmed().toUpper();
     if (!qrz_ || c.size() < 3) return;
-    if (QSettings().value("up/qrzweb/user").toString().trimmed().isEmpty()) return;
+    if (QSettings().value(key::upQrzwebUser).toString().trimmed().isEmpty()) return;
     if (qrzGrid_.contains(c)) return;
     qrz_->lookup(c);
 }
@@ -717,7 +718,7 @@ void RttyDeck::refreshInfo() {
     QString line;
     spAz_ = lpAz_ = distKm_ = -1.0;
     double myLat = 0, myLon = 0, dxLat = 0, dxLon = 0;
-    const bool haveMe = CtyLookup::gridToLatLon(QSettings().value("station/grid", "").toString(), myLat, myLon);
+    const bool haveMe = CtyLookup::gridToLatLon(QSettings().value(key::stationGrid, "").toString(), myLat, myLon);
     bool haveDx = false;
     if (cty_ && !call.isEmpty()) {
         CtyInfo ci;

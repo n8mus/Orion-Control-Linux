@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include "net/RotorLink.h"
+#include "util/Keys.h"
 #include "util/Bearing.h"
 #include "contest/ContestEngine.h"      // normalizeForCty
 #include "util/CtyLookup.h"
@@ -260,7 +261,7 @@ void SpotTableWindow::rebuild() {
     dirty_ = false;
     double myLat = 0, myLon = 0;
     const bool haveMe = CtyLookup::gridToLatLon(
-        QSettings().value("station/grid", "").toString(), myLat, myLon);
+        QSettings().value(key::stationGrid, "").toString(), myLat, myLon);
 
     // Newest first.
     QVector<SpotLabel> rows = spots_;

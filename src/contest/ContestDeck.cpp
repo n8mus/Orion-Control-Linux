@@ -41,6 +41,7 @@
 #include "ui/DeckStyle.h"
 #include "log/QrzLookup.h"
 #include "net/RotorLink.h"
+#include "util/Keys.h"
 #include "util/Bearing.h"
 #include "util/CtyLookup.h"
 #include "util/LogbookIndex.h"
@@ -157,10 +158,10 @@ ContestDeck::ContestDeck(ContestDb* db, const CtyLookup* cty, CwWindow* cw,
     cosTimer_.setInterval(2 * 60 * 1000);
     connect(&cosTimer_, &QTimer::timeout, this, [this] { postScoreIfDue(); });
     const QString myGrid =
-        QSettings().value("station/grid", "").toString();
+        QSettings().value(key::stationGrid, "").toString();
     CtyLookup::gridToLatLon(myGrid, myLat_, myLon_);
     // Come back up in whatever contest was live last session.
-    const qint64 last = QSettings().value("contest/currentId", -1).toLongLong();
+    const qint64 last = QSettings().value(key::contestCurrentId, -1).toLongLong();
     if (last > 0) openContest(last);
     // Floated panes come back floated, where they were parked.
     for (const QString& key : {QStringLiteral("read"),
@@ -217,9 +218,9 @@ void ContestDeck::buildUi() {
             QFont mf("DejaVu Sans Mono");
             mf.setPointSize(std::clamp(pt, 8, 24));
             read_->setFont(mf);
-            QSettings().setValue("contest/readPt", std::clamp(pt, 8, 24));
+            QSettings().setValue(key::contestReadPt, std::clamp(pt, 8, 24));
         };
-        applyReadFont(QSettings().value("contest/readPt", 12).toInt());
+        applyReadFont(QSettings().value(key::contestReadPt, 12).toInt());
         connect(clr, &QPushButton::clicked, read_,
                 &QPlainTextEdit::clear);
         // Right-click sizes the copy — chords stay banned in contest
@@ -231,12 +232,12 @@ void ContestDeck::buildUi() {
                     m.addAction("Clear", read_, &QPlainTextEdit::clear);
                     m.addAction("Text bigger", this, [applyReadFont] {
                         applyReadFont(
-                            QSettings().value("contest/readPt", 12).toInt()
+                            QSettings().value(key::contestReadPt, 12).toInt()
                             + 1);
                     });
                     m.addAction("Text smaller", this, [applyReadFont] {
                         applyReadFont(
-                            QSettings().value("contest/readPt", 12).toInt()
+                            QSettings().value(key::contestReadPt, 12).toInt()
                             - 1);
                     });
                     m.exec(read_->mapToGlobal(p));
@@ -309,7 +310,7 @@ void ContestDeck::buildUi() {
         hdr->addWidget(so2vBtn_);
         connect(so2vBtn_, &QPushButton::toggled, this, [this](bool on) {
             so2v_ = on;
-            QSettings().setValue("contest/so2v", on);
+            QSettings().setValue(key::contestSo2v, on);
             refreshSubHint();
             if (!on && pounceOn_) {
                 // Never leave SO2V with the transmitter on the hunt VFO.
@@ -329,8 +330,8 @@ void ContestDeck::buildUi() {
         esmBtn_ = new QPushButton("ESM", this);
         esmBtn_->setCheckable(true);
         esmBtn_->setFocusPolicy(Qt::NoFocus);
-        esmOn_ = QSettings().value("contest/esm", true).toBool();
-        if (so2vBtn_ && QSettings().value("contest/so2v", false).toBool())
+        esmOn_ = QSettings().value(key::contestEsm, true).toBool();
+        if (so2vBtn_ && QSettings().value(key::contestSo2v, false).toBool())
             so2vBtn_->setChecked(true);      // toggled() wires the rest
         esmBtn_->setChecked(esmOn_);
         esmBtn_->setToolTip(
@@ -344,7 +345,7 @@ void ContestDeck::buildUi() {
             // the rest by voice, Enter only logs — operator, 2026-10-23),
             // CW keeps ESM on.
             QSettings().setValue(def_ && !keyedContest()
-                                     ? "contest/esmPhone" : "contest/esm", on);
+                                     ? key::contestEsmPhone : key::contestEsm, on);
             updateEsmHint();
         });
         hdr->addWidget(esmBtn_);
@@ -362,10 +363,10 @@ void ContestDeck::buildUi() {
         autoSecs_->setRange(3, 120);
         autoSecs_->setSuffix(" s");
         autoSecs_->setValue(
-            QSettings().value("contest/autoCqSecs", 15).toInt());
+            QSettings().value(key::contestAutoCqSecs, 15).toInt());
         autoSecs_->setFocusPolicy(Qt::NoFocus);
         connect(autoSecs_, &QSpinBox::valueChanged, this, [this](int v) {
-            QSettings().setValue("contest/autoCqSecs", v);
+            QSettings().setValue(key::contestAutoCqSecs, v);
             autoCqTimer_.setInterval(v * 1000);
         });
         hdr->addWidget(autoSecs_);
@@ -425,7 +426,7 @@ void ContestDeck::buildUi() {
         wpm_->setRange(5, 60);
         wpm_->setSuffix(" wpm");
         wpm_->setValue(cw_ ? cw_->speedWpm()
-                           : QSettings().value("cw/wpm", 30).toInt());
+                           : QSettings().value(key::cwWpm, 30).toInt());
         wpm_->setFocusPolicy(Qt::NoFocus);
         wpm_->setToolTip("PgUp/PgDn from anywhere in the deck");
         connect(wpm_, &QSpinBox::valueChanged, this, [this](int v) {
@@ -852,7 +853,7 @@ void ContestDeck::buildUi() {
                             "2 minutes (off by default, per contest)");
         connect(cosBtn_, &QPushButton::toggled, this, [this](bool on) {
             if (contestId_ < 0) return;
-            QSettings().setValue(QString("contest/cos/%1").arg(contestId_), on);
+            QSettings().setValue(QString(key::contestCos).arg(contestId_), on);
             cosLastTotal_ = -1;
             cosLastQsos_ = -1;
             if (on) {
@@ -1066,7 +1067,7 @@ void ContestDeck::closeContest() {
     sntpTimer_.stop();
     contestId_ = -1;
     def_ = nullptr;
-    QSettings().remove("contest/currentId");
+    QSettings().remove(key::contestCurrentId);
     title_->setText("no contest open");
     score_->clear();
     call_->clear();
@@ -1087,10 +1088,10 @@ void ContestDeck::openContest(qint64 id) {
     }
     if (practiceOn()) setPractice(false);   // never carries across contests
     contestId_ = id;
-    QSettings().setValue("contest/currentId", id);
+    QSettings().setValue(key::contestCurrentId, id);
     ctx_ = ContestContext();
     ctx_.myCall =
-        QSettings().value("station/callsign", "").toString().toUpper();
+        QSettings().value(key::stationCallsign, "").toString().toUpper();
     CtyInfo me;
     if (cty_ && cty_->info(normalizeForCty(ctx_.myCall), me)) {
         ctx_.myCont = me.cont;
@@ -1103,7 +1104,7 @@ void ContestDeck::openContest(qint64 id) {
     myCallSent_ = exchSent_ = false;
     {   // ESM per mode: phone off unless he turned it on, CW on by default
         const bool phone = !keyedContest();
-        esmOn_ = QSettings().value(phone ? "contest/esmPhone" : "contest/esm", !phone).toBool();
+        esmOn_ = QSettings().value(phone ? key::contestEsmPhone : key::contestEsm, !phone).toBool();
         const QSignalBlocker b(esmBtn_);
         esmBtn_->setChecked(esmOn_);
     }
@@ -1125,7 +1126,7 @@ void ContestDeck::openContest(qint64 id) {
     sntpTimer_.start();
     {
         const QSignalBlocker b(cosBtn_);
-        const bool on = QSettings().value(QString("contest/cos/%1").arg(id), false).toBool();
+        const bool on = QSettings().value(QString(key::contestCos).arg(id), false).toBool();
         cosBtn_->setChecked(on);
         cosLastTotal_ = -1;
         cosLastQsos_ = -1;
@@ -1193,13 +1194,13 @@ void ContestDeck::rebuildEntryFields() {
                 [this](const QPoint& p) {
                     QMenu m(sentNr_);
                     const QString cur = QSettings()
-                        .value("contest/cutNumbers", "full").toString();
+                        .value(key::contestCutNumbers, "full").toString();
                     const auto add = [&](const char* text, const char* key) {
                         QAction* a = m.addAction(QLatin1String(text));
                         a->setCheckable(true);
                         a->setChecked(cur == QLatin1String(key));
                         connect(a, &QAction::triggered, this, [this, key] {
-                            QSettings().setValue("contest/cutNumbers",
+                            QSettings().setValue(key::contestCutNumbers,
                                                  QLatin1String(key));
                             refreshAll();
                         });
@@ -1349,7 +1350,7 @@ void ContestDeck::setRxWpm(int wpm) {
     rxWpm_ = wpm;
     QString hz = QStringLiteral("— Hz");
     if (rxPitch_ > 0) {
-        const int target = QSettings().value("cw/pitchHz", 550).toInt();
+        const int target = QSettings().value(key::cwPitchHz, 550).toInt();
         const bool on = std::abs(rxPitch_ - target) <= 10.0;
         hz = QString("<span style='color:%1'>%2 Hz</span>")
                  .arg(on ? "#8fd48f" : "#e0b060").arg(qRound(rxPitch_));
@@ -1918,7 +1919,7 @@ QString ContestDeck::fkeySpec(int key) const {
     if (!def_) return QString();
     const QString ov =
         QSettings()
-            .value(QString("contest/macros/%1/%2/F%3")
+            .value(QString(key::contestMacrosF3)
                        .arg(def_->id, runMode_ ? "R" : "S")
                        .arg(key))
             .toString();
@@ -2041,7 +2042,7 @@ void ContestDeck::editFkey(int idx0) {
             | QDialogButtonBox::Cancel,
         &d);
     form->addRow(bb);
-    const QString key = QString("contest/macros/%1/%2/F%3")
+    const QString key = QString(key::contestMacrosF3)
                             .arg(def_->id, runMode_ ? "R" : "S")
                             .arg(idx0 + 1);
     connect(bb, &QDialogButtonBox::accepted, &d, [&] {
@@ -2670,8 +2671,8 @@ void ContestDeck::postScoreIfDue() {
         status_->setText("⚠ online score needs your callsign (Setup → Station)");
         return;
     }
-    me.grid = s.value("station/grid").toString();
-    me.location = s.value("contest/location").toString();
+    me.grid = s.value(key::stationGrid).toString();
+    me.location = s.value(key::contestLocation).toString();
     me.club = row_.club;
     me.cqZone = ctx_.myCq;
     me.ituZone = ctx_.myItu;

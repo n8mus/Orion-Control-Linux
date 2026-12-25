@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "util/Keys.h"
 #include "ui/SMeterWidget.h"
 
 #include <QActionGroup>
@@ -44,11 +45,11 @@ const QColor kGhost(120, 116, 104);      // peak ghost needle (ivory faces)
 
 SMeterWidget::SMeterWidget(QWidget* parent) : QWidget(parent) {
     QSettings s;
-    style_ = std::clamp(s.value("display/meterStyle", int(Analog)).toInt(),
+    style_ = std::clamp(s.value(key::displayMeterStyle, int(Analog)).toInt(),
                         0, int(kStyleCount) - 1);
-    mode_  = std::clamp(s.value("display/meterMode", int(Sig)).toInt(),
+    mode_  = std::clamp(s.value(key::displayMeterMode, int(Sig)).toInt(),
                         0, int(kModeCount) - 1);
-    source_ = std::clamp(s.value("display/meterSource", int(SrcRadio)).toInt(),
+    source_ = std::clamp(s.value(key::displayMeterSource, int(SrcRadio)).toInt(),
                          int(SrcRadio), int(SrcSdr));
     applyStyle();
     // Needle ballistics: fast attack, slow decay, ~30 fps — poll data arrives
@@ -131,7 +132,7 @@ void SMeterWidget::setSdrLevel(double dbS9) {
 // reading "takes over the meter" below RF gain ~25 exactly as before.
 void SMeterWidget::useSdrSource() {
     source_ = SrcSdr;
-    QSettings().setValue("display/meterSource", source_);
+    QSettings().setValue(key::displayMeterSource, source_);
     applyStyle();
     update();
 }
@@ -253,7 +254,7 @@ void SMeterWidget::applyStyle() {
 void SMeterWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton) {
         style_ = (style_ + 1) % kStyleCount;
-        QSettings().setValue("display/meterStyle", style_);
+        QSettings().setValue(key::displayMeterStyle, style_);
         applyStyle();
         update();
     } else if (e->button() == Qt::RightButton) {
@@ -273,7 +274,7 @@ void SMeterWidget::showMenu(const QPoint& globalPos) {
         modes->addAction(a);
         connect(a, &QAction::triggered, this, [this, i] {
             mode_ = i;
-            QSettings().setValue("display/meterMode", mode_);
+            QSettings().setValue(key::displayMeterMode, mode_);
             applyStyle();
             update();
         });
@@ -290,7 +291,7 @@ void SMeterWidget::showMenu(const QPoint& globalPos) {
         srcs->addAction(a);
         connect(a, &QAction::triggered, this, [this, s = d.src] {
             source_ = s;
-            QSettings().setValue("display/meterSource", source_);
+            QSettings().setValue(key::displayMeterSource, source_);
             applyStyle();
             update();
         });

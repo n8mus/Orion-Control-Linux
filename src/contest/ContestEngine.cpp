@@ -12,6 +12,7 @@
 #include <QLocale>
 #include <QTimeZone>
 
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 
 namespace ttc {
@@ -140,7 +141,7 @@ QString formatSerial(int n, bool cut, int pad) {
 }
 
 CutMode cutMode() {
-    const QString m = QSettings().value("contest/cutNumbers", "full").toString();
+    const QString m = QSettings().value(key::contestCutNumbers, "full").toString();
     if (m == QLatin1String("leading")) return CutMode::Leading;
     if (m == QLatin1String("off")) return CutMode::Off;
     return CutMode::Full;

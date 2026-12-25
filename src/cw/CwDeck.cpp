@@ -32,6 +32,7 @@
 #include "log/QsoContext.h"
 #include "net/RotorLink.h"
 #include "ui/DeckStyle.h"
+#include "util/Keys.h"
 #include "util/Bearing.h"
 #include "util/CtyLookup.h"
 #include "util/LogbookIndex.h"
@@ -647,7 +648,7 @@ void CwDeck::setRxWpm(int wpm) {
     rxWpm_ = wpm;
     QString hz = QStringLiteral("— Hz");
     if (rxPitch_ > 0) {
-        const int target = QSettings().value("cw/pitchHz", 550).toInt();
+        const int target = QSettings().value(key::cwPitchHz, 550).toInt();
         const bool on = std::abs(rxPitch_ - target) <= 10.0;
         hz = QString("<span style='color:%1'>%2 Hz</span>")
                  .arg(on ? "#8fd48f" : "#e0b060").arg(qRound(rxPitch_));
@@ -685,7 +686,7 @@ void CwDeck::showRigAttackDecay(int ms)   { showSl(rigRise_, rigRiseVal_, ms); }
 void CwDeck::keyFkey(int idx0) {
     if (idx0 == 11) { wipe(); return; }
     const QString spec = QSettings()
-        .value(QString("cw/fkey/F%1").arg(idx0 + 1)).toString();
+        .value(QString(key::cwFkeyF1).arg(idx0 + 1)).toString();
     const QString text = spec.section('|', 1);
     if (text.trimmed().isEmpty()) return;
     const QString missing = cw_->sendTyped(text);
@@ -707,7 +708,7 @@ void CwDeck::applyFkeyLabels() {
             fk_[i]->setToolTip("Clear the entry for the next contact");
             continue;
         }
-        const QString spec = s.value(QString("cw/fkey/F%1").arg(i + 1)).toString();
+        const QString spec = s.value(QString(key::cwFkeyF1).arg(i + 1)).toString();
         const QString label = spec.section('|', 0, 0).trimmed();
         fk_[i]->setText(QString("F%1 %2").arg(i + 1)
                             .arg(label.isEmpty() ? QStringLiteral("—") : label));
@@ -797,7 +798,7 @@ void CwDeck::onCallEdited() {
 void CwDeck::requestQrz(const QString& call) {
     const QString c = call.trimmed().toUpper();
     if (!qrz_ || c.size() < 3) return;
-    if (QSettings().value("up/qrzweb/user").toString().trimmed().isEmpty())
+    if (QSettings().value(key::upQrzwebUser).toString().trimmed().isEmpty())
         return;
     if (qrzGrid_.contains(c)) return;
     qrz_->lookup(c);
@@ -817,7 +818,7 @@ void CwDeck::refreshInfo() {
     spAz_ = lpAz_ = distKm_ = -1.0;
     double myLat = 0, myLon = 0, dxLat = 0, dxLon = 0;
     const bool haveMe = CtyLookup::gridToLatLon(
-        QSettings().value("station/grid", "").toString(), myLat, myLon);
+        QSettings().value(key::stationGrid, "").toString(), myLat, myLon);
     bool haveDx = false;
     if (cty_ && !call.isEmpty()) {
         CtyInfo ci;

@@ -13,6 +13,7 @@
 #include "dsp/ClientComp.h"
 #include "dsp/ClientDeEss.h"
 #include "dsp/ClientFinalLimiter.h"
+#include "util/Keys.h"
 #include "dsp/ClientGate.h"
 
 namespace ttc {
@@ -275,7 +276,7 @@ VoiceEqSettings VoiceEqSettings::fromJson(const QJsonObject& o) {
 }
 
 VoiceEqSettings VoiceEqSettings::load() {
-    const QByteArray raw = QSettings().value("vk/eq").toByteArray();
+    const QByteArray raw = QSettings().value(key::vkEq).toByteArray();
     const QJsonDocument doc = QJsonDocument::fromJson(raw);
     if (!doc.isObject()) {
         // Never configured: the voice preset's curve, but OFF — the
@@ -327,7 +328,7 @@ void VoiceEqSettings::deleteUserProfile(const QString& name, const char* store) 
 }
 
 void VoiceEqSettings::save() const {
-    QSettings().setValue("vk/eq", QJsonDocument(toJson())
+    QSettings().setValue(key::vkEq, QJsonDocument(toJson())
                                       .toJson(QJsonDocument::Compact));
 }
 

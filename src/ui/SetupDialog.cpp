@@ -32,6 +32,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
+#include "util/Keys.h"
 #include "audio/ClipDeck.h"
 
 namespace ttc {
@@ -119,27 +120,27 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     lay->addLayout(form);
 
     form->addRow(section("STATION", this));
-    call_ = new QLineEdit(s.value("station/callsign", "").toString(), this);
+    call_ = new QLineEdit(s.value(key::stationCallsign, "").toString(), this);
     call_->setMaxLength(12);
     form->addRow("Callsign", call_);
-    grid_ = new QLineEdit(s.value("station/grid", "").toString(), this);
+    grid_ = new QLineEdit(s.value(key::stationGrid, "").toString(), this);
     grid_->setMaxLength(6);
     grid_->setToolTip("Maidenhead grid square (4 or 6 chars) — centers the "
                       "compass rose and bearing math");
     form->addRow("Grid square", grid_);
-    zip_ = new QLineEdit(s.value("station/zip", "").toString(), this);
+    zip_ = new QLineEdit(s.value(key::stationZip, "").toString(), this);
     zip_->setMaxLength(10);
     zip_->setToolTip("ZIP / postal code for the clock's weather line "
                      "(US ZIPs and many other countries). Empty = use the "
                      "grid square's centre.");
     form->addRow("Weather ZIP", zip_);
     // What the CW macros' [my name] / [my QTH] send.
-    opName_ = new QLineEdit(s.value("station/name").toString(), this);
+    opName_ = new QLineEdit(s.value(key::stationName).toString(), this);
     opName_->setMaxLength(20);
     opName_->setToolTip("Your name as you send it on the air — the CW "
                         "window's [my name] field");
     form->addRow("Operator name", opName_);
-    opQth_ = new QLineEdit(s.value("station/qth").toString(), this);
+    opQth_ = new QLineEdit(s.value(key::stationQth).toString(), this);
     opQth_->setMaxLength(32);
     opQth_->setToolTip("Your town/state as you send it — the CW window's "
                        "[my QTH] field");
@@ -147,27 +148,27 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     // Cabrillo header identity: NAME and the ADDRESS-* lines the contest
     // robots want. Each line is emitted only when filled.
     cabName_ = new QLineEdit(
-        s.value("station/opname", s.value("contest/opname").toString())
+        s.value(key::stationOpname, s.value(key::contestOpname).toString())
             .toString(), this);
     cabName_->setMaxLength(60);
     cabName_->setToolTip("Cabrillo NAME: — your full name on contest logs");
     form->addRow("Full name", cabName_);
     cabAddr_ = new QPlainTextEdit(
-        s.value("station/address", s.value("contest/address").toString())
+        s.value(key::stationAddress, s.value(key::contestAddress).toString())
             .toString(), this);
     cabAddr_->setFixedHeight(44);
     cabAddr_->setToolTip("Cabrillo ADDRESS: — street lines (one per line)");
     form->addRow("Address", cabAddr_);
-    cabCity_ = new QLineEdit(s.value("station/addrCity").toString(), this);
+    cabCity_ = new QLineEdit(s.value(key::stationAddrCity).toString(), this);
     cabCity_->setToolTip("Cabrillo ADDRESS-CITY:");
     form->addRow("City", cabCity_);
-    cabState_ = new QLineEdit(s.value("station/addrState").toString(), this);
+    cabState_ = new QLineEdit(s.value(key::stationAddrState).toString(), this);
     cabState_->setToolTip("Cabrillo ADDRESS-STATE-PROVINCE:");
     form->addRow("State/province", cabState_);
-    cabPostal_ = new QLineEdit(s.value("station/addrPostal").toString(), this);
+    cabPostal_ = new QLineEdit(s.value(key::stationAddrPostal).toString(), this);
     cabPostal_->setToolTip("Cabrillo ADDRESS-POSTALCODE:");
     form->addRow("Postal code", cabPostal_);
-    cabCountry_ = new QLineEdit(s.value("station/addrCountry").toString(), this);
+    cabCountry_ = new QLineEdit(s.value(key::stationAddrCountry).toString(), this);
     cabCountry_->setToolTip("Cabrillo ADDRESS-COUNTRY:");
     form->addRow("Country", cabCountry_);
     units_ = new QComboBox(this);
@@ -176,7 +177,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     units_->addItem("Kilometers", "km");
     units_->setToolTip("Distances in the LOG window's bearing readout.\n"
                        "Auto follows the system locale (US = miles).");
-    const QString up = s.value("station/units", "auto").toString();
+    const QString up = s.value(key::stationUnits, "auto").toString();
     units_->setCurrentIndex(qMax(0, units_->findData(up)));
     form->addRow("Distance", units_);
 
@@ -187,7 +188,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     layout_->setToolTip("Original: the top strip of meter, VFOs and routing over the\n"
                         "panadapter. Panel: a sidebar of boxes you can hide, pop out\n"
                         "into their own windows and dock back. Switch back any time.");
-    layout_->setCurrentIndex(s.value("ui/layout", "classic").toString() == "panel" ? 1 : 0);
+    layout_->setCurrentIndex(s.value(key::uiLayout, "classic").toString() == "panel" ? 1 : 0);
     form->addRow("Layout", layout_);
 
     form->addRow(section("RADIO  (takes effect on next launch)", this));
@@ -195,7 +196,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     model_->addItem("USS Orion  (Ten-Tec 565)", "orion");
     model_->addItem("USS Orion II  (Ten-Tec 566)", "orion2");
     model_->addItem("USS Omni VII  (Ten-Tec 588)", "omni8");
-    const QString m = s.value("radio/model", "orion").toString();
+    const QString m = s.value(key::radioModel, "orion").toString();
     model_->setCurrentIndex(m == "omni8" || m == "omni7" ? 2
                             : m == "orion2"              ? 1
                                                          : 0);
@@ -210,20 +211,20 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     // Unset means "not configured yet" — the port combos list what this
     // machine actually has. Defaults naming one developer's hardware only
     // preselect a path that exists on a single station.
-    const QString legacyDev = s.value("radio/device").toString();
+    const QString legacyDev = s.value(key::radioDevice).toString();
     const bool legacyRemote = legacyDev.startsWith("udp:");
     const bool legacyOrion =
-        s.value("radio/model", "orion").toString().startsWith("orion");
-    devSerial_ = s.value("radio/deviceSerial",
+        s.value(key::radioModel, "orion").toString().startsWith("orion");
+    devSerial_ = s.value(key::radioDeviceSerial,
                          legacyRemote || legacyOrion ? QString() : legacyDev)
                      .toString();
-    devRemote_ = s.value("radio/deviceRemote",
+    devRemote_ = s.value(key::radioDeviceRemote,
                          legacyRemote ? legacyDev : QString())
                      .toString();
-    devOrion_ = s.value("radio/deviceOrion",
+    devOrion_ = s.value(key::radioDeviceOrion,
                         legacyOrion && !legacyRemote ? legacyDev : QString())
                     .toString();
-    connMode_ = s.value("radio/connection",
+    connMode_ = s.value(key::radioConnection,
                         legacyRemote ? "remote" : "serial").toString();
 
     conn_ = new QComboBox(this);
@@ -310,7 +311,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
         "USB codec) — feeds the CW window's RADIO source and pitch meter");
     for (const QString& a : audioSources()) audioDev_->addItem(a);
     audioDev_->setEditText(
-        s.value("cw/audioDev",
+        s.value(key::cwAudioDev,
                 "alsa_input.usb-BurrBrown_from_Texas_Instruments_USB_AUDIO_"
                 "CODEC-00.analog-stereo"
                 ).toString());
@@ -322,7 +323,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     // after launch is found); naming one pins it.
     vkMic_ = new QComboBox(this);
     vkMic_->addItem("Auto — first USB mic that isn't the radio", QString());
-    const QString curMic = s.value("dvr/micSource").toString();
+    const QString curMic = s.value(key::dvrMicSource).toString();
     bool curListed = curMic.isEmpty();
     for (const ttc::ClipDeck::Source& src : ttc::ClipDeck::sources()) {
         vkMic_->addItem(ttc::ClipDeck::friendlyLabel(src), src.node);
@@ -362,14 +363,14 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
 
     form->addRow(section("ROTOR", this));
     rotorOn_ = new QCheckBox("Rotor control", this);
-    rotorOn_->setChecked(s.value("rotor/enabled", false).toBool());
+    rotorOn_->setChecked(s.value(key::rotorEnabled, false).toBool());
     form->addRow("", rotorOn_);
 
     rotorMode_ = new QComboBox(this);
     rotorMode_->addItem("DCU-3 on a serial port (console drives it)", "direct");
     rotorMode_->addItem("rotctld daemon (console is a client)", "rotctld");
     rotorMode_->setCurrentIndex(
-        s.value("rotor/mode", "direct").toString() == "rotctld" ? 1 : 0);
+        s.value(key::rotorMode, "direct").toString() == "rotctld" ? 1 : 0);
     rotorMode_->setToolTip(
         "Driving the DCU-3 ourselves is the accurate option: the\n"
         "controller streams its heading while the antenna turns, which\n"
@@ -389,7 +390,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
 
     rotorPort_ = new QSpinBox(this);
     rotorPort_->setRange(1, 65535);
-    rotorPort_->setValue(s.value("rotor/port", 4533).toInt());
+    rotorPort_->setValue(s.value(key::rotorPort, 4533).toInt());
     rotorPort_->setToolTip(
         "Serving on this port in DCU-3 mode (cqrlog and Not1MM keep\n"
         "pointing at it), or the daemon's port in rotctld mode.");
@@ -407,7 +408,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     form->addRow(section("RF WATTMETER", this));
     lpOn_ = new QCheckBox("External wattmeter on a serial port", this);
     lpOn_->setChecked(
-        s.value("meter/enabled", s.value("lp100a/enabled", false)).toBool());
+        s.value(key::meterEnabled, s.value(key::lp100aEnabled, false)).toBool());
     lpOn_->setToolTip(
         "A calibrated external wattmeter on its own serial port —\n"
         "more, and more accurate, than the radio's built-in metering.");
@@ -419,7 +420,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     lpModel_->addItem("Array Solutions PowerMaster (SWR + power)",
                       "powermaster");
     lpModel_->setCurrentIndex(
-        s.value("meter/model", "lp100a").toString() == "powermaster" ? 1 : 0);
+        s.value(key::meterModel, "lp100a").toString() == "powermaster" ? 1 : 0);
     lpModel_->setToolTip(
         "LP-100A is polled at 115200 and measures complex impedance —\n"
         "sweeps get Smith charts. The PowerMaster streams at 38400 —\n"
@@ -439,7 +440,7 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     lpSwr_->addItem("LP-100A, falling back to the radio", "meter");
     lpSwr_->addItem("Radio only", "radio");
     lpSwr_->setCurrentIndex(
-        s.value("swr/source", "meter").toString() == "radio" ? 1 : 0);
+        s.value(key::swrSource, "meter").toString() == "radio" ? 1 : 0);
     lpSwr_->setToolTip(
         "Which SWR the right-click TUNE sweep believes.\n"
         "The meter is used only while it is enabled AND answering;\n"
@@ -655,12 +656,12 @@ void SetupDialog::refreshPorts() {
         if (!cur.isEmpty() && !ports.contains(cur)) box->addItem(cur);
         box->setCurrentText(cur);
     };
-    fill(keyerDev_, s.value("cw/port").toString());
+    fill(keyerDev_, s.value(key::cwPort).toString());
     {   const int i = keyerSel_->findData(
-            s.value("cw/keyer", "auto").toString());
+            s.value(key::cwKeyer, "auto").toString());
         keyerSel_->setCurrentIndex(i < 0 ? 0 : i); }
-    fill(lpDev_, s.value("meter/device", s.value("lp100a/device")).toString());
-    fill(rotorDev_, s.value("rotor/device").toString());
+    fill(lpDev_, s.value(key::meterDevice, s.value(key::lp100aDevice)).toString());
+    fill(rotorDev_, s.value(key::rotorDevice).toString());
 }
 
 // Which stored device the field is editing: the Orion's serial port, the
@@ -746,7 +747,7 @@ void SetupDialog::testRadio() {
         const quint16 port = colon > 0 ? quint16(spec.mid(colon + 1).toUInt())
                                        : 49152;
         const quint16 pass =
-            quint16(QSettings().value("radio/netPasscode", 0).toUInt());
+            quint16(QSettings().value(key::radioNetPasscode, 0).toUInt());
         QUdpSocket u;
         if (!u.bind(QHostAddress::AnyIPv4, port)) {   // symmetric ports
             radioTest_->setText("✗ can't bind local :" + QString::number(port) +
@@ -830,22 +831,22 @@ void SetupDialog::testKeyer() {
 
 void SetupDialog::accept() {
     QSettings s;
-    s.setValue("station/callsign", call_->text().trimmed().toUpper());
-    s.setValue("station/grid", grid_->text().trimmed());
-    s.setValue("station/zip", zip_->text().trimmed());
-    s.setValue("station/name", opName_->text().trimmed());
-    s.setValue("station/qth", opQth_->text().trimmed());
-    s.setValue("station/opname", cabName_->text().trimmed());
-    s.setValue("station/address", cabAddr_->toPlainText().trimmed());
-    s.setValue("station/addrCity", cabCity_->text().trimmed());
-    s.setValue("station/addrState", cabState_->text().trimmed());
-    s.setValue("station/addrPostal", cabPostal_->text().trimmed());
-    s.setValue("station/addrCountry", cabCountry_->text().trimmed());
-    s.setValue("station/units", units_->currentData().toString());
+    s.setValue(key::stationCallsign, call_->text().trimmed().toUpper());
+    s.setValue(key::stationGrid, grid_->text().trimmed());
+    s.setValue(key::stationZip, zip_->text().trimmed());
+    s.setValue(key::stationName, opName_->text().trimmed());
+    s.setValue(key::stationQth, opQth_->text().trimmed());
+    s.setValue(key::stationOpname, cabName_->text().trimmed());
+    s.setValue(key::stationAddress, cabAddr_->toPlainText().trimmed());
+    s.setValue(key::stationAddrCity, cabCity_->text().trimmed());
+    s.setValue(key::stationAddrState, cabState_->text().trimmed());
+    s.setValue(key::stationAddrPostal, cabPostal_->text().trimmed());
+    s.setValue(key::stationAddrCountry, cabCountry_->text().trimmed());
+    s.setValue(key::stationUnits, units_->currentData().toString());
     // Only once someone picks Panel (or back): a stock config stays as is.
-    if (layout_->currentData().toString() != s.value("ui/layout", "classic").toString())
-        s.setValue("ui/layout", layout_->currentData().toString());
-    s.setValue("radio/model", model_->currentData().toString());
+    if (layout_->currentData().toString() != s.value(key::uiLayout, "classic").toString())
+        s.setValue(key::uiLayout, layout_->currentData().toString());
+    s.setValue(key::radioModel, model_->currentData().toString());
     // Fold the currently-shown field back into its per-radio profile, save
     // all three, and mirror the active one into radio/device (what the app
     // opens at launch; a udp: string also auto-enables RIP audio).
@@ -854,30 +855,30 @@ void SetupDialog::accept() {
     if (prof == "remote")      devRemote_ = shown;
     else if (prof == "orion")  devOrion_  = shown;
     else                       devSerial_ = shown;
-    s.setValue("radio/connection", connMode_);
-    s.setValue("radio/deviceSerial", devSerial_);
-    s.setValue("radio/deviceRemote", devRemote_);
-    s.setValue("radio/deviceOrion", devOrion_);
-    s.setValue("radio/device",
+    s.setValue(key::radioConnection, connMode_);
+    s.setValue(key::radioDeviceSerial, devSerial_);
+    s.setValue(key::radioDeviceRemote, devRemote_);
+    s.setValue(key::radioDeviceOrion, devOrion_);
+    s.setValue(key::radioDevice,
                prof == "orion" ? devOrion_
                : connMode_ == "remote" ? devRemote_ : devSerial_);
-    s.setValue("cw/port", keyerDev_->currentText().trimmed());
-    s.setValue("cw/keyer", keyerSel_->currentData().toString());
-    s.setValue("cw/audioDev", audioDev_->currentText().trimmed());
-    s.setValue("dvr/micSource", vkMic_->currentData().toString());
-    s.setValue("rotor/enabled", rotorOn_->isChecked());
-    s.setValue("rotor/mode", rotorMode_->currentData().toString());
-    s.setValue("rotor/device", rotorDev_->currentText().trimmed());
-    s.setValue("rotor/port", rotorPort_->value());
-    s.setValue("meter/enabled", lpOn_->isChecked());
-    s.setValue("meter/model", lpModel_->currentData().toString());
-    s.setValue("meter/device", lpDev_->currentText().trimmed());
+    s.setValue(key::cwPort, keyerDev_->currentText().trimmed());
+    s.setValue(key::cwKeyer, keyerSel_->currentData().toString());
+    s.setValue(key::cwAudioDev, audioDev_->currentText().trimmed());
+    s.setValue(key::dvrMicSource, vkMic_->currentData().toString());
+    s.setValue(key::rotorEnabled, rotorOn_->isChecked());
+    s.setValue(key::rotorMode, rotorMode_->currentData().toString());
+    s.setValue(key::rotorDevice, rotorDev_->currentText().trimmed());
+    s.setValue(key::rotorPort, rotorPort_->value());
+    s.setValue(key::meterEnabled, lpOn_->isChecked());
+    s.setValue(key::meterModel, lpModel_->currentData().toString());
+    s.setValue(key::meterDevice, lpDev_->currentText().trimmed());
     // Mirror into the original keys so a rollback to an older build keeps
     // the meter working (those builds only know lp100a/*).
-    s.setValue("lp100a/enabled", lpOn_->isChecked());
-    s.setValue("lp100a/device", lpDev_->currentText().trimmed());
-    s.setValue("swr/source", lpSwr_->currentData().toString());
-    s.setValue("setup/done", true);
+    s.setValue(key::lp100aEnabled, lpOn_->isChecked());
+    s.setValue(key::lp100aDevice, lpDev_->currentText().trimmed());
+    s.setValue(key::swrSource, lpSwr_->currentData().toString());
+    s.setValue(key::setupDone, true);
     QDialog::accept();
 }
 

@@ -3,6 +3,7 @@
 
 #include "net/RotorClient.h"
 #include "net/RotorServer.h"
+#include "util/Keys.h"
 #include "radio/DcuRotor.h"
 
 #include <QSettings>
@@ -23,15 +24,15 @@ void RotorLink::configure() {
     QSettings s;
     const bool wasActive = active_;
     if (wasActive) setActive(false);
-    direct_ = s.value("rotor/mode", "direct").toString()
+    direct_ = s.value(key::rotorMode, "direct").toString()
               != QLatin1String("rotctld");
     // No default device: unset means "no rotor configured yet", same as
     // every other port in Setup. TTC_ROTOR_DEV overrides for testing.
     const QByteArray env = qgetenv("TTC_ROTOR_DEV");
-    dev_->setDevice(env.isEmpty() ? s.value("rotor/device").toString()
+    dev_->setDevice(env.isEmpty() ? s.value(key::rotorDevice).toString()
                                   : QString::fromLocal8Bit(env));
     tcp_->setEndpoint(s.value("rotor/host", "127.0.0.1").toString(),
-                      quint16(s.value("rotor/port", 4533).toUInt()));
+                      quint16(s.value(key::rotorPort, 4533).toUInt()));
     if (wasActive) setActive(true);
 }
 
@@ -46,7 +47,7 @@ void RotorLink::setActive(bool on) {
         // back to one.
         if (on && dev_->holding()) {
             const quint16 port =
-                quint16(QSettings().value("rotor/port", 4533).toUInt());
+                quint16(QSettings().value(key::rotorPort, 4533).toUInt());
             srv_->start(port);
         } else {
             srv_->stop();

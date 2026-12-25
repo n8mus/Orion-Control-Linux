@@ -17,6 +17,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "util/Keys.h"
 #include "contest/ContestEngine.h"
 
 namespace ttc {
@@ -230,9 +231,9 @@ QtcDialog::QtcDialog(ContestDb* db,
         qslOnSave_ = new QCheckBox("QSL on save", rcvPage);
         qslOnSave_->setToolTip("Saving keys \"QSL 12/5 TU\" to him first, so he knows "
                                "you have the block — no typing QSL by hand.");
-        qslOnSave_->setChecked(QSettings().value("qtc/qslOnSave", true).toBool());
+        qslOnSave_->setChecked(QSettings().value(key::qtcQslOnSave, true).toBool());
         connect(qslOnSave_, &QCheckBox::toggled, this, [](bool on) {
-            QSettings().setValue("qtc/qslOnSave", on);
+            QSettings().setValue(key::qtcQslOnSave, on);
         });
         r2->addWidget(qslOnSave_);
         auto* save = new QPushButton("Save && log block", rcvPage);

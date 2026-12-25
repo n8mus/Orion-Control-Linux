@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "cw/AudioCwSource.h"
 #include "cw/CwDecoder.h"
+#include "util/Keys.h"
 #include "dsp/Fft.h"
 
 #include <algorithm>
@@ -44,7 +45,7 @@ bool AudioCwSource::running() const {
 void AudioCwSource::start() {
     if (running()) return;
     const QString dev =
-        QSettings().value("cw/audioDev", kDefaultDev).toString();
+        QSettings().value(key::cwAudioDev, kDefaultDev).toString();
     if (!proc_) {
         proc_ = new QProcess(this);
         connect(proc_, &QProcess::readyReadStandardOutput, this,

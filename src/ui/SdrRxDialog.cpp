@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/Theme.h"
 #include "ui/SdrRxDialog.h"
+#include "util/Keys.h"
 #include "ui/VoiceEqDialog.h"   // VoiceEqCurve
 
 #include <QCheckBox>
@@ -207,13 +208,13 @@ void SdrRxDialog::fillEqProfiles(const QString& select) {
 }
 
 void SdrRxDialog::setEqActiveProfile(const QString& key) {
-    QSettings().setValue("sdrrx/eqProfile", key);
+    QSettings().setValue(key::sdrrxEqProfile, key);
 }
 
 void SdrRxDialog::setEqModified(bool m) {
     if (m && eqModified_) return;                  // drags fire a lot
     eqModified_ = m;
-    QSettings().setValue("sdrrx/eqProfileModified", m);
+    QSettings().setValue(key::sdrrxEqProfileModified, m);
     const QString key = eqPreset_->currentData().toString();
     fillEqProfiles(key);                           // clean names first
     if (m && !key.isEmpty())
@@ -332,9 +333,9 @@ SdrRxDialog::SdrRxDialog(bool on, const SdrRx::Settings& s, QWidget* parent)
     eqRow->addWidget(eqSaveAs);
     eqRow->addWidget(eqDel_);
     eqLay->addLayout(eqRow);
-    fillEqProfiles(QSettings().value("sdrrx/eqProfile").toString());
+    fillEqProfiles(QSettings().value(key::sdrrxEqProfile).toString());
     {
-        const bool wasModified = QSettings().value("sdrrx/eqProfileModified", false).toBool();
+        const bool wasModified = QSettings().value(key::sdrrxEqProfileModified, false).toBool();
         eqModified_ = false;
         setEqModified(wasModified);
     }

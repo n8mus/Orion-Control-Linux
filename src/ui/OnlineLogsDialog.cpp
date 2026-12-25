@@ -17,6 +17,7 @@
 #include <QSettings>
 #include <QVBoxLayout>
 
+#include "util/Keys.h"
 #include "log/QslUploader.h"
 
 namespace ttc {
@@ -168,17 +169,17 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         auto* box = detailBox();
         auto* r1 = lineOf(box);
         pair(r1, "LOGIN",
-             field("lotw/login", "LoTW username", 110, false, this));
-        pair(r1, "PASSWORD", field("lotw/password", "", 120, true, this));
+             field(key::lotwLogin, "LoTW username", 110, false, this));
+        pair(r1, "PASSWORD", field(key::lotwPassword, "", 120, true, this));
         pair(r1, "STATION",
-             field("lotw/station", "TQSL station name", 140, false, this));
+             field(key::lotwStation, "TQSL station name", 140, false, this));
         auto* r2 = lineOf(box);
         pair(r2, "TQSL PATH",
-             field("lotw/tqslPath", "", 340, false, this,
+             field(key::lotwTqslPath, "", 340, false, this,
                    "tqsl"
                    ));
         pair(r2, "TQSL PASSWORD",
-             field("lotw/tqslPassword", "usually empty", 120, true, this));
+             field(key::lotwTqslPassword, "usually empty", 120, true, this));
         auto* t1 = testBtn("Test Download");
         auto* t2 = testBtn("Test TQSL");
         auto* t3 = testBtn("Sync QSLs");
@@ -201,10 +202,10 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         auto* box = detailBox();
         auto* r = lineOf(box);
         pair(r, "USER",
-             field("eqsl/user", "eQSL username", 110, false, this));
-        pair(r, "PASSWORD", field("eqsl/password", "", 120, true, this));
+             field(key::eqslUser, "eQSL username", 110, false, this));
+        pair(r, "PASSWORD", field(key::eqslPassword, "", 120, true, this));
         pair(r, "QTH NICKNAME",
-             field("eqsl/nickname", "optional", 110, false, this));
+             field(key::eqslNickname, "optional", 110, false, this));
         auto* t = testBtn("Test");
         auto* sy = syncBtn("eqsl");
         testCol({t, sy});
@@ -218,7 +219,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         beginRow("QRZ.com", "qrz");
         auto* box = detailBox();
         auto* r = lineOf(box);
-        pair(r, "LOGBOOK API KEY", field("qrz/key", "", 240, true, this));
+        pair(r, "LOGBOOK API KEY", field(key::qrzKey, "", 240, true, this));
         auto* r2 = lineOf(box);
         pair(r2, "XML USER",
              field("qrzweb/user", "website login", 110, false, this));
@@ -272,7 +273,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
             }
             QVariantList keep;
             for (const qint64 id : ids) keep << id;
-            QSettings().setValue("up/club/written", keep);
+            QSettings().setValue(key::upClubWritten, keep);
             QGuiApplication::clipboard()->setText(path);
             QDesktopServices::openUrl(QUrl("https://clublog.org/upload.php"));
             onResult("club", true,
@@ -284,7 +285,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         connect(mk, &QPushButton::clicked, this, [this] {
             QList<qint64> ids;
             for (const QVariant& v :
-                 QSettings().value("up/club/written").toList())
+                 QSettings().value(key::upClubWritten).toList())
                 ids << v.toLongLong();
             if (ids.isEmpty()) {
                 onResult("club", false, "write the ADIF file first");
@@ -298,7 +299,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
                 != QMessageBox::Yes)
                 return;
             const int n = up_->markSent("club", ids);
-            QSettings().remove("up/club/written");
+            QSettings().remove(key::upClubWritten);
             onResult("club", true, QString("%1 QSO(s) marked sent").arg(n));
             refreshPending();
         });
@@ -310,8 +311,8 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         auto* box = detailBox();
         auto* r = lineOf(box);
         pair(r, "CALLSIGN",
-             field("hrdlog/call", "your callsign", 110, false, this));
-        pair(r, "UPLOAD CODE", field("hrdlog/code", "", 140, true, this));
+             field(key::hrdlogCall, "your callsign", 110, false, this));
+        pair(r, "UPLOAD CODE", field(key::hrdlogCode, "", 140, true, this));
         auto* t = testBtn("Check");
         auto* sy = syncBtn("hrdlog");
         testCol({t, sy});
@@ -326,7 +327,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         auto* box = detailBox();
         auto* r = lineOf(box);
         pair(r, "IP",
-             field("hrd/ip", "", 120, false, this, "127.0.0.1"));
+             field(key::hrdIp, "", 120, false, this, "127.0.0.1"));
         pair(r, "PORT", field("hrd/port", "", 70, false, this, "7826"));
         auto* t = testBtn("Test");
         testCol({t});
@@ -341,7 +342,7 @@ OnlineLogsDialog::OnlineLogsDialog(QslUploader* up, QWidget* parent)
         auto* box = detailBox();
         auto* r = lineOf(box);
         pair(r, "IP",
-             field("n1mm/ip", "", 120, false, this, "127.0.0.1"));
+             field(key::n1mmIp, "", 120, false, this, "127.0.0.1"));
         pair(r, "PORT", field("n1mm/port", "", 70, false, this, "2333"));
         auto* t = testBtn("Test");
         testCol({t});
@@ -398,7 +399,7 @@ void OnlineLogsDialog::refreshPending() {
     }
     if (clubMark_)
         clubMark_->setEnabled(
-            !QSettings().value("up/club/written").toList().isEmpty());
+            !QSettings().value(key::upClubWritten).toList().isEmpty());
 }
 
 QLineEdit* OnlineLogsDialog::field(const QString& key,

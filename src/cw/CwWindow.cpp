@@ -6,6 +6,7 @@
 #include "cw/CwKeyer.h"
 #include "cw/OrionKeyer.h"
 #include "cw/WinKeyer.h"
+#include "util/Keys.h"
 #include "radio/RadioController.h"
 
 #include <QCheckBox>
@@ -107,7 +108,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     g->addWidget(new QLabel("WPM", this), 0, 0);
     wpm_ = new QSpinBox(this);
     wpm_->setRange(5, 60);
-    wpm_->setValue(QSettings().value("cw/wpm", 25).toInt());
+    wpm_->setValue(QSettings().value(key::cwWpm, 25).toInt());
     wpm_->setToolTip("Keying speed. The WinKeyer's physical speed pot also "
                      "sets this —\nturn the knob and this box follows.");
     g->addWidget(wpm_, 0, 1);
@@ -150,14 +151,14 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         "color: #a4cf82; font-family: monospace; font-size: 15px;");
     g->addWidget(sentView_, 2, 0, 1, 2);
     word_ = new QCheckBox("Word keys", this);
-    word_->setChecked(QSettings().value("cw/word", false).toBool());
+    word_->setChecked(QSettings().value(key::cwWord, false).toBool());
     word_->setToolTip("Hold letters until the space bar — each completed "
                       "word is sent as a unit.\nBackspace fixes the word "
                       "you're typing before it goes out.\nEnter sends "
                       "whatever's left on the line.");
     g->addWidget(word_, 2, 2);
     live_ = new QCheckBox("Live keys", this);
-    live_->setChecked(QSettings().value("cw/live", false).toBool());
+    live_->setChecked(QSettings().value(key::cwLive, false).toBool());
     live_->setToolTip("Stream each keystroke to the keyer as you type "
                       "instead of\nwaiting for Enter (classic keyboard-keyer "
                       "feel)");
@@ -288,7 +289,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     // Rows 4-5: CW reader — decoded text from the SDR passband (no audio
     // cable; the decoder listens exactly where CW zap parks the carrier).
     rxOn_ = new QCheckBox("RX decode", this);
-    rxOn_->setChecked(QSettings().value("cw/rxDecode", true).toBool());
+    rxOn_->setChecked(QSettings().value(key::cwRxDecode, true).toBool());
     rxOn_->setToolTip("Decode the tuned CW signal from the panadapter's SDR "
                       "stream.\nBest results: click the signal (CW zap puts "
                       "the carrier dead-on);\nhandles roughly 10-40 WPM, "
@@ -317,7 +318,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         g->addLayout(box, 4, 1);
     }
     radioSrc_ = new QCheckBox("RADIO src", this);
-    radioSrc_->setChecked(QSettings().value("cw/rxRadio", false).toBool());
+    radioSrc_->setChecked(QSettings().value(key::cwRxRadio, false).toBool());
     radioSrc_->setToolTip(
         "Decode from the RADIO's audio (SignaLink) instead of the SDR.\n"
         "The radio's antenna, crystal filter and AGC feed the decoder —\n"
@@ -326,7 +327,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         "Unchecked: decode from the SDR at the dial (AF can be zero).");
     g->addWidget(radioSrc_, 4, 2);
     connect(radioSrc_, &QCheckBox::toggled, this, [this](bool on) {
-        QSettings().setValue("cw/rxRadio", on);
+        QSettings().setValue(key::cwRxRadio, on);
         emit rxSourceChanged(on);
     });
     auto* rxClear = new QPushButton("Clear", this);
@@ -336,18 +337,18 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     // fuzzy whole-character matcher; DEEP narrows the filter for weak
     // signals (adds latency); ATK/DCY are fldigi's tracker speeds.
     fldEng_ = new QCheckBox("FLD engine", this);
-    fldEng_->setChecked(QSettings().value("cw/engine", true).toBool());
+    fldEng_->setChecked(QSettings().value(key::cwEngine, true).toBool());
     fldEng_->setToolTip("Decode with the engine ported from fldigi (best "
                         "copy).\nUnchecked = the original console decoder.");
     g->addWidget(fldEng_, 5, 0);
     som_ = new QCheckBox("SOM", this);
-    som_->setChecked(QSettings().value("cw/som", true).toBool());
+    som_->setChecked(QSettings().value(key::cwSom, true).toBool());
     som_->setToolTip("Fuzzy whole-character matching: the closest valid "
                      "character wins,\nso one smeared element can't bust the "
                      "letter. fldigi's SOM decoder.");
     g->addWidget(som_, 5, 1);
     deep_ = new QCheckBox("DEEP", this);
-    deep_->setChecked(QSettings().value("cw/deep", false).toBool());
+    deep_->setChecked(QSettings().value(key::cwDeep, false).toBool());
     deep_->setToolTip("Weak-signal mode: much narrower filter — better SNR, "
                       "slower response.\nFor stations near the noise; leave "
                       "off for normal copy.");
@@ -357,18 +358,18 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     trkLay->setContentsMargins(0, 0, 0, 0);
     trkLay->setSpacing(4);
     nr_ = new QCheckBox("NR", trk);
-    nr_->setChecked(QSettings().value("cw/nr", false).toBool());
+    nr_->setChecked(QSettings().value(key::cwNr, false).toBool());
     nr_->setToolTip("AI noise reduction (RNNoise) ahead of the decoder —\n"
                     "RADIO source only. Ruler: perfect copy to -6 dB SNR\n"
                     "where raw audio busts. ~10 ms extra latency.");
     trkLay->addWidget(nr_);
     atk_ = new QComboBox(trk);
     atk_->addItems({"ATK slow", "ATK norm", "ATK fast"});
-    atk_->setCurrentIndex(QSettings().value("cw/attack", 1).toInt());
+    atk_->setCurrentIndex(QSettings().value(key::cwAttack, 1).toInt());
     atk_->setToolTip("Signal-tracker attack speed (fldigi's RX attack)");
     dcy_ = new QComboBox(trk);
     dcy_->addItems({"DCY slow", "DCY norm", "DCY fast"});
-    dcy_->setCurrentIndex(QSettings().value("cw/decay", 1).toInt());
+    dcy_->setCurrentIndex(QSettings().value(key::cwDecay, 1).toInt());
     dcy_->setToolTip("Signal-tracker decay speed (fldigi's RX decay)");
     trkLay->addWidget(atk_);
     trkLay->addWidget(dcy_);
@@ -388,7 +389,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     sqLay->addWidget(sqLbl);
     sql_ = new QSlider(Qt::Vertical, sqW);
     sql_->setRange(0, 40);
-    sql_->setValue(QSettings().value("cw/squelch", 12).toInt());
+    sql_->setValue(QSettings().value(key::cwSquelch, 12).toInt());
     sql_->setToolTip("Noise squelch: higher = needs a stronger signal to "
                      "print,\nso a quiet band stops throwing random letters. "
                      "Lower to\ndig out weak CW. (fldigi engine)");
@@ -400,17 +401,17 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     g->addWidget(sqW, 3, 4, 3, 1);
     connect(sql_, &QSlider::valueChanged, this, [this, sqVal](int v) {
         sqVal->setText(QString::number(v));
-        QSettings().setValue("cw/squelch", v);
+        QSettings().setValue(key::cwSquelch, v);
         emit rxSquelchChanged(v);
     });
     const auto decodeChanged = [this] {
         QSettings s;
-        s.setValue("cw/engine", fldEng_->isChecked());
-        s.setValue("cw/som", som_->isChecked());
-        s.setValue("cw/deep", deep_->isChecked());
-        s.setValue("cw/attack", atk_->currentIndex());
-        s.setValue("cw/decay", dcy_->currentIndex());
-        QSettings().setValue("cw/nr", nr_->isChecked());
+        s.setValue(key::cwEngine, fldEng_->isChecked());
+        s.setValue(key::cwSom, som_->isChecked());
+        s.setValue(key::cwDeep, deep_->isChecked());
+        s.setValue(key::cwAttack, atk_->currentIndex());
+        s.setValue(key::cwDecay, dcy_->currentIndex());
+        QSettings().setValue(key::cwNr, nr_->isChecked());
         emit rxDecodeConfigChanged(fldEng_->isChecked(), som_->isChecked(),
                                    deep_->isChecked(), atk_->currentIndex(),
                                    dcy_->currentIndex());
@@ -564,7 +565,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         else if (act == selAll) rx_->selectAll();
     });
     connect(rxOn_, &QCheckBox::toggled, this, [this](bool on) {
-        QSettings().setValue("cw/rxDecode", on);
+        QSettings().setValue(key::cwRxDecode, on);
         emit rxDecodeWanted(isVisible() && on);
     });
 
@@ -578,19 +579,19 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
 
     connect(wpm_, &QSpinBox::valueChanged, this, [this](int v) {
         keyer_->setSpeed(v);
-        QSettings().setValue("cw/wpm", v);
+        QSettings().setValue(key::cwWpm, v);
         updateStatus();
         emit speedChanged(v);
     });
     connect(live_, &QCheckBox::toggled, this, [this](bool on) {
         if (on) word_->setChecked(false);  // one send style at a time
-        QSettings().setValue("cw/live", on);
+        QSettings().setValue(key::cwLive, on);
         prevLen_ = 0;
         line_->clear();
     });
     connect(word_, &QCheckBox::toggled, this, [this](bool on) {
         if (on) live_->setChecked(false);
-        QSettings().setValue("cw/word", on);
+        QSettings().setValue(key::cwWord, on);
         prevLen_ = 0;
         line_->clear();
     });
@@ -777,7 +778,7 @@ void CwWindow::updateRxInfo() {
                       : QStringLiteral("— WPM");
     QString hzPart = QStringLiteral("— Hz");
     if (shownHz > 0) {
-        const int target = QSettings().value("cw/pitchHz", 550).toInt();
+        const int target = QSettings().value(key::cwPitchHz, 550).toInt();
         const bool on = std::abs(shownHz - target) <= 10.0;
         hzPart = QString("<span style='color:%1'>%2 Hz</span>")
                      .arg(on ? "#8fd48f" : "#e0b060")
@@ -908,7 +909,7 @@ void CwWindow::setSpeedWpm(int wpm) {
     const QSignalBlocker b(wpm_);
     wpm_->setValue(wpm);         // spin range does the clamping
     keyer_->setSpeed(wpm_->value());
-    QSettings().setValue("cw/wpm", wpm_->value());
+    QSettings().setValue(key::cwWpm, wpm_->value());
     updateStatus();
     emit speedChanged(wpm_->value());
 }
@@ -1001,8 +1002,8 @@ void CwWindow::setRigCwAvailable(bool on) {
 // configure, which is the whole reason the radio backend exists.
 QString CwWindow::resolveKeyerKind() const {
     QSettings s;
-    const QString want = s.value("cw/keyer", "auto").toString();
-    const bool haveWk = !s.value("cw/port").toString().isEmpty();
+    const QString want = s.value(key::cwKeyer, "auto").toString();
+    const bool haveWk = !s.value(key::cwPort).toString().isEmpty();
     // connected() as well as capable: caps describe the radio TYPE, so an
     // Orion whose port never opened still claims it can key. Offering a
     // keyer that cannot possibly work reads as a broken console.
@@ -1036,7 +1037,7 @@ void CwWindow::applyKeyerChoice() {
     // configured: software can close our serial port but it cannot pull
     // the plug out of the KEY jack, and that plug is the hazard.
     if (live && want == "radio"
-        && !QSettings().value("cw/port").toString().isEmpty()) {
+        && !QSettings().value(key::cwPort).toString().isEmpty()) {
         const auto go = QMessageBox::warning(
             this, "Switch to the radio's keyer?",
             "The Orion's internal keyer reads the KEY jack as a PADDLE.\n\n"
@@ -1068,7 +1069,7 @@ void CwWindow::wireKeyer() {
         const QSignalBlocker b(wpm_);
         wpm_->setValue(wpm);                 // follow the physical pot
         keyer_->setSpeed(wpm);
-        QSettings().setValue("cw/wpm", wpm);
+        QSettings().setValue(key::cwWpm, wpm);
         updateStatus(QString("pot -> %1 WPM").arg(wpm));
         emit speedChanged(wpm);
     });
@@ -1171,7 +1172,7 @@ void CwWindow::tintDxCall() {
 void CwWindow::migrateFkeys() {
     QSettings s;
     for (int i = 0; i < kFkeys; ++i) {
-        const QString key = QString("cw/fkey/F%1").arg(i + 1);
+        const QString key = QString(key::cwFkeyF1).arg(i + 1);
         if (s.contains(key)) continue;        // the operator's, hands off
         QString spec = QLatin1String(kFkeyDefault[i]);
         if (i < 4) {                          // the CW1-4 era's own texts
@@ -1186,7 +1187,7 @@ void CwWindow::migrateFkeys() {
 
 QString CwWindow::fkeySpec(int i) const {
     // A pure read: migrateFkeys() has already filled every key.
-    return QSettings().value(QString("cw/fkey/F%1").arg(i + 1),
+    return QSettings().value(QString(key::cwFkeyF1).arg(i + 1),
                              QLatin1String(kFkeyDefault[i])).toString();
 }
 
@@ -1194,11 +1195,11 @@ CwMacroFields CwWindow::macroFields() const {
     QSettings s;
     CwMacroFields f;
     f.myCall = myCall_.isEmpty()
-                   ? s.value("station/callsign").toString().toUpper()
+                   ? s.value(key::stationCallsign).toString().toUpper()
                    : myCall_;
-    f.myName = s.value("station/name").toString();
-    f.myQth = s.value("station/qth").toString();
-    f.myGrid = s.value("station/grid").toString();
+    f.myName = s.value(key::stationName).toString();
+    f.myQth = s.value(key::stationQth).toString();
+    f.myGrid = s.value(key::stationGrid).toString();
     f.hisCall = hisCall_;
     if (ctx_) {
         f.hisHandle = ctx_->handle();
@@ -1294,7 +1295,7 @@ QString CwWindow::sendText(const QString& t) {
 }
 
 void CwWindow::editMemory(int i) {
-    const QString key = QString("cw/fkey/F%1").arg(i + 1);
+    const QString key = QString(key::cwFkeyF1).arg(i + 1);
     const QString spec = fkeySpec(i);
     QDialog d(this);
     d.setWindowTitle(QString("F%1 — CW macro").arg(i + 1));

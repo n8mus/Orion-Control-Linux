@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui/Theme.h"
 #include "ui/DigiWindow.h"
+#include "util/Keys.h"
 #include "net/FldigiClient.h"
 
 #include <QCheckBox>
@@ -44,7 +45,7 @@ DigiWindow::DigiWindow(FldigiClient* client, QWidget* parent)
     track_ = new QCheckBox("Clicks in the passband set the carrier "
                            "(radio in DIG)", this);
     track_->setChecked(
-        QSettings().value("digi/trackClicks", true).toBool());
+        QSettings().value(key::digiTrackClicks, true).toBool());
     track_->setToolTip(
         "With the radio in DIG, clicking a signal INSIDE the passband "
         "moves fldigi's\naudio cursor onto it instead of retuning the "
@@ -52,7 +53,7 @@ DigiWindow::DigiWindow(FldigiClient* client, QWidget* parent)
         "outside the passband still tune normally.");
     g->addWidget(track_, 1, 2);
     connect(track_, &QCheckBox::toggled, this, [](bool on) {
-        QSettings().setValue("digi/trackClicks", on);
+        QSettings().setValue(key::digiTrackClicks, on);
     });
 
     rx_ = new QPlainTextEdit(this);

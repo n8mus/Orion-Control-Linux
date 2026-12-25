@@ -20,6 +20,7 @@
 #include "log/WsjtxListener.h"
 #include "ui/LogWindow.h"
 #include "ui/SpotTableWindow.h"
+#include "util/Keys.h"
 #include "util/SpotMode.h"
 
 #include <QSettings>
@@ -121,7 +122,7 @@ static const SpotArea kSpotAreas[] = {
 // Omni VII 588 (binary CAT, RTS/CTS).
 static QString radioModelChoice() {
     QString model = qEnvironmentVariable("TTC_RADIO");
-    if (model.isEmpty()) model = QSettings().value("radio/model", "orion").toString();
+    if (model.isEmpty()) model = QSettings().value(key::radioModel, "orion").toString();
     return model;
 }
 
@@ -156,7 +157,7 @@ MainWindow::MainWindow(QWidget* parent)
     // GPU panadapter (display/gpuPan; TTC_GPUPAN=0/1 overrides). Falls back
     // to the CPU paint by itself if the GPU path can't start.
     {
-        bool gpu = QSettings().value("display/gpuPan", true).toBool();
+        bool gpu = QSettings().value(key::displayGpuPan, true).toBool();
         const QByteArray env = qgetenv("TTC_GPUPAN");
         if (!env.isEmpty()) gpu = env != "0";
         pan_->setGpuEnabled(gpu);
@@ -191,7 +192,7 @@ MainWindow::MainWindow(QWidget* parent)
     if (curBand_ >= 0) {
         QSettings s;
         curReg_ = std::clamp(
-            s.value(QString("band/%1/reg").arg(kBands[curBand_].label), 0).toInt(),
+            s.value(QString(key::bandReg).arg(kBands[curBand_].label), 0).toInt(),
             0, kStackCount - 1);
     }
     panel_->showBand(curBand_);
@@ -203,7 +204,7 @@ MainWindow::MainWindow(QWidget* parent)
     // (the default) or "panel" (app/PanelLayout, opt-in). TTC_LAYOUT
     // overrides it for tests.
     {
-        QString want = QSettings().value("ui/layout", "classic").toString();
+        QString want = QSettings().value(key::uiLayout, "classic").toString();
         if (const char* e = std::getenv("TTC_LAYOUT")) want = QString::fromLocal8Bit(e);
         if (want == "panel") {
             layout_ = std::make_unique<PanelLayout>(this);
@@ -299,12 +300,12 @@ MainWindow::MainWindow(QWidget* parent)
         " color: #eaf6ff; }");
     {
         const QSignalBlocker b(ctunBtn_);
-        ctunBtn_->setChecked(QSettings().value("tune/ctun", false).toBool());
+        ctunBtn_->setChecked(QSettings().value(key::tuneCtun, false).toBool());
     }
     ctun_ = ctunBtn_->isChecked();
     connect(ctunBtn_, &QToolButton::toggled, this, [this](bool on) {
         ctun_ = on;
-        QSettings().setValue("tune/ctun", on);
+        QSettings().setValue(key::tuneCtun, on);
         if (!on) {
             // Back to classic: re-center the capture on the dial.
             pan_->setViewShiftHz(0);
@@ -342,10 +343,10 @@ MainWindow::MainWindow(QWidget* parent)
         "QToolButton:hover { border-color: " CLR_HOVER "; }"
         "QToolButton:checked { background: #2f6d9e; border-color: " CLR_ACCENT ";"
         " color: #eaf6ff; }");
-    bViewBtn_->setChecked(QSettings().value("display/showVfoB", true).toBool());
+    bViewBtn_->setChecked(QSettings().value(key::displayShowVfoB, true).toBool());
     pan_->setVfoBVisible(bViewBtn_->isChecked());
     connect(bViewBtn_, &QToolButton::toggled, this, [this](bool on) {
-        QSettings().setValue("display/showVfoB", on);
+        QSettings().setValue(key::displayShowVfoB, on);
         pan_->setVfoBVisible(on);
         statusBar()->showMessage(on ? "VFO B shown on the panadapter"
                                     : "VFO B hidden from the panadapter");
@@ -455,7 +456,7 @@ MainWindow::MainWindow(QWidget* parent)
                 return;
             }
             QSettings s;
-            s.setValue("ui/layout", panel ? "classic" : "panel");
+            s.setValue(key::uiLayout, panel ? "classic" : "panel");
             s.sync();
             statusBar()->showMessage(QString("switching to the %1 view — restarting…")
                                          .arg(panel ? "Original" : "Panel"));
@@ -481,19 +482,19 @@ MainWindow::MainWindow(QWidget* parent)
     // the spectrum area, AetherSDR's 3D view. Off = the flat trace.
     auto* act3d = dispMenu->addAction("3D stacked traces (GPU)");
     act3d->setCheckable(true);
-    act3d->setChecked(QSettings().value("display/pan3d", false).toBool());
+    act3d->setChecked(QSettings().value(key::displayPan3d, false).toBool());
     act3d->setToolTip("The last few seconds of spectrum stacked in perspective, newest\n"
                       "in front, scrolling back. Uses the PALETTE (or the heat colours\n"
                       "with TRACE = Heat map). Needs the GPU panadapter.");
     pan_->set3D(act3d->isChecked());
     act3d->setEnabled(pan_->gpuEnabled());
     connect(act3d, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("display/pan3d", on);
+        QSettings().setValue(key::displayPan3d, on);
         pan_->set3D(on);
     });
     QMenu* fpsMenu = dispMenu->addMenu("Frame rate");
     auto* fpsGroup = new QActionGroup(fpsMenu);
-    const int fpsNow = std::clamp(QSettings().value("display/panFps", 20).toInt(), 20, 60);
+    const int fpsNow = std::clamp(QSettings().value(key::displayPanFps, 20).toInt(), 20, 60);
     for (int f : {20, 30, 60}) {
         QAction* a = fpsMenu->addAction(QString("%1 fps").arg(f));
         a->setCheckable(true);
@@ -512,13 +513,13 @@ MainWindow::MainWindow(QWidget* parent)
         act3d->setEnabled(pan_->gpuEnabled());
     };
     connect(fpsGroup, &QActionGroup::triggered, this, [applyFps](QAction* a) {
-        QSettings().setValue("display/panFps", a->data().toInt());
+        QSettings().setValue(key::displayPanFps, a->data().toInt());
         applyFps(a->data().toInt());
     });
     connect(gpuAct, &QAction::toggled, this, [this, applyFps](bool on) {
-        QSettings().setValue("display/gpuPan", on);
+        QSettings().setValue(key::displayGpuPan, on);
         pan_->setGpuEnabled(on);
-        applyFps(QSettings().value("display/panFps", 20).toInt());
+        applyFps(QSettings().value(key::displayPanFps, 20).toInt());
         statusBar()->showMessage(on ? "GPU panadapter on" : "GPU panadapter off — CPU paint", 4000);
     });
     connect(pan_, &PanadapterWidget::gpuFellBack, this, [this, gpuAct, applyFps] {
@@ -533,45 +534,45 @@ MainWindow::MainWindow(QWidget* parent)
     topLay->addWidget(dispBtn);
     auto saveDisplay = [](const DisplaySettings& d) {
         QSettings s;
-        s.setValue("display/refDb",   d.refDb);
-        s.setValue("display/rangeDb", d.rangeDb);
-        s.setValue("display/palette", d.palette);
-        s.setValue("display/avg",     d.avgFrames);
-        s.setValue("display/wfSpeed", d.wfSpeed);
-        s.setValue("display/fill",    d.fillTrace);
-        s.setValue("display/peak",    d.peakHold);
-        s.setValue("display/split",   d.split);
-        s.setValue("display/background", d.background);
-        s.setValue("display/mapDay",     d.mapDay);
-        s.setValue("display/mapNight",   d.mapNight);
-        s.setValue("display/grid",       d.showGrid);
-        s.setValue("display/callsign",   d.showCall);
-        s.setValue("display/solar",      d.showSolar);
-        s.setValue("display/voacap",     d.showVoacap);
-        s.setValue("display/bandplan",   d.showBandPlan);
-        s.setValue("display/privileges", d.showPrivileges);
-        s.setValue("display/trace",      d.traceColor);
-        s.setValue("display/traceStyle", d.traceStyle);
-        s.setValue("display/lineWidth",  d.lineWidth);
-        s.setValue("display/fftSmooth",  d.smoothPx);
-        s.setValue("display/decombHz",   d.decombHz);
-        s.setValue("display/dssFloor",   d.dssFloor);
-        s.setValue("display/dssGain",    d.dssGain);
-        s.setValue("display/dssSpan",    d.dssSpan);
-        s.setValue("display/dssShadow",  d.dssShadow);
-        s.setValue("display/bigVfo",     d.bigVfo);
-        s.setValue("display/clock",      d.showClock);
-        s.setValue("display/wfTime",     d.showWfTime);
-        s.setValue("display/cursor",     d.showCursor);
-        s.setValue("display/wfRef",      d.wfRefDb);
-        s.setValue("display/cwZap",      d.cwZap);
+        s.setValue(key::displayRefDb,   d.refDb);
+        s.setValue(key::displayRangeDb, d.rangeDb);
+        s.setValue(key::displayPalette, d.palette);
+        s.setValue(key::displayAvg,     d.avgFrames);
+        s.setValue(key::displayWfSpeed, d.wfSpeed);
+        s.setValue(key::displayFill,    d.fillTrace);
+        s.setValue(key::displayPeak,    d.peakHold);
+        s.setValue(key::displaySplit,   d.split);
+        s.setValue(key::displayBackground, d.background);
+        s.setValue(key::displayMapDay,     d.mapDay);
+        s.setValue(key::displayMapNight,   d.mapNight);
+        s.setValue(key::displayGrid,       d.showGrid);
+        s.setValue(key::displayCallsign,   d.showCall);
+        s.setValue(key::displaySolar,      d.showSolar);
+        s.setValue(key::displayVoacap,     d.showVoacap);
+        s.setValue(key::displayBandplan,   d.showBandPlan);
+        s.setValue(key::displayPrivileges, d.showPrivileges);
+        s.setValue(key::displayTrace,      d.traceColor);
+        s.setValue(key::displayTraceStyle, d.traceStyle);
+        s.setValue(key::displayLineWidth,  d.lineWidth);
+        s.setValue(key::displayFftSmooth,  d.smoothPx);
+        s.setValue(key::displayDecombHz,   d.decombHz);
+        s.setValue(key::displayDssFloor,   d.dssFloor);
+        s.setValue(key::displayDssGain,    d.dssGain);
+        s.setValue(key::displayDssSpan,    d.dssSpan);
+        s.setValue(key::displayDssShadow,  d.dssShadow);
+        s.setValue(key::displayBigVfo,     d.bigVfo);
+        s.setValue(key::displayClock,      d.showClock);
+        s.setValue(key::displayWfTime,     d.showWfTime);
+        s.setValue(key::displayCursor,     d.showCursor);
+        s.setValue(key::displayWfRef,      d.wfRefDb);
+        s.setValue(key::displayCwZap,      d.cwZap);
     };
     // Station callsign: drives the watermark and defaults the cluster login.
     // Editable in the DISPLAY panel (CALL field), persisted immediately.
     QString stationCall;
     {
         QSettings s;
-        stationCall = s.value("station/callsign", "").toString();
+        stationCall = s.value(key::stationCallsign, "").toString();
     }
     // A fresh install has no callsign (none is built in): say so once the
     // window is up. The cluster, FreeDV/PSK reporting, RADE and ARDOP all
@@ -588,7 +589,7 @@ MainWindow::MainWindow(QWidget* parent)
     cty_.load();
     {
         QSettings s;
-        const QString grid = s.value("station/grid", "").toString();
+        const QString grid = s.value(key::stationGrid, "").toString();
         dispPanel->setGrid(grid);
         double la, lo;
         if (CtyLookup::gridToLatLon(grid, la, lo)) {
@@ -597,7 +598,7 @@ MainWindow::MainWindow(QWidget* parent)
         }
     }
     connect(dispPanel, &DisplayPanel::gridChanged, this, [this](const QString& g) {
-        QSettings().setValue("station/grid", g);
+        QSettings().setValue(key::stationGrid, g);
         double la, lo;
         if (CtyLookup::gridToLatLon(g, la, lo)) {
             pan_->setQth(la, lo);
@@ -620,45 +621,45 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(dispPanel, &DisplayPanel::callsignChanged, this,
             [this](const QString& call) {
-                QSettings().setValue("station/callsign", call);
+                QSettings().setValue(key::stationCallsign, call);
                 pan_->setCallsign(call);
             });
     {   // restore persisted display settings before first paint
         QSettings s;
         DisplaySettings d;
-        d.refDb     = s.value("display/refDb",   d.refDb).toFloat();
-        d.rangeDb   = s.value("display/rangeDb", d.rangeDb).toFloat();
-        d.palette   = s.value("display/palette", d.palette).toInt();
-        d.avgFrames = s.value("display/avg",     d.avgFrames).toInt();
-        d.wfSpeed   = s.value("display/wfSpeed", d.wfSpeed).toInt();
-        d.fillTrace = s.value("display/fill",    d.fillTrace).toBool();
-        d.peakHold  = s.value("display/peak",    d.peakHold).toBool();
-        d.split     = s.value("display/split",   d.split).toFloat();
-        d.background = s.value("display/background", d.background).toInt();
-        d.mapDay     = s.value("display/mapDay",     d.mapDay).toInt();
-        d.mapNight   = s.value("display/mapNight",   d.mapNight).toInt();
-        d.showGrid   = s.value("display/grid",       d.showGrid).toBool();
-        d.showCall   = s.value("display/callsign",   d.showCall).toBool();
-        d.showSolar  = s.value("display/solar",      d.showSolar).toBool();
-        d.showVoacap = s.value("display/voacap",     d.showVoacap).toBool();
-        d.showBandPlan = s.value("display/bandplan", d.showBandPlan).toBool();
-        d.showPrivileges = s.value("display/privileges", d.showPrivileges).toBool();
-        d.traceColor = s.value("display/trace",      d.traceColor).toInt();
-        d.traceStyle = s.value("display/traceStyle", d.traceStyle).toInt();
-        d.lineWidth  = s.value("display/lineWidth",  d.lineWidth).toFloat();
-        d.smoothPx   = s.value("display/fftSmooth",  d.smoothPx).toInt();
-        d.decombHz   = s.value("display/decombHz",   d.decombHz).toInt();
-        d.dssFloor   = s.value("display/dssFloor",   d.dssFloor).toInt();
-        d.dssGain    = s.value("display/dssGain",    d.dssGain).toInt();
-        d.dssSpan    = s.value("display/dssSpan",    d.dssSpan).toInt();
-        d.dssShadow  = s.value("display/dssShadow",  d.dssShadow).toBool();
-        d.bigVfo     = s.value("display/bigVfo",     d.bigVfo).toBool();
-        d.showClock  = s.value("display/clock",      d.showClock).toBool();
-        d.showWfTime = s.value("display/wfTime",     d.showWfTime).toBool();
-        d.showCursor = s.value("display/cursor",     d.showCursor).toBool();
+        d.refDb     = s.value(key::displayRefDb,   d.refDb).toFloat();
+        d.rangeDb   = s.value(key::displayRangeDb, d.rangeDb).toFloat();
+        d.palette   = s.value(key::displayPalette, d.palette).toInt();
+        d.avgFrames = s.value(key::displayAvg,     d.avgFrames).toInt();
+        d.wfSpeed   = s.value(key::displayWfSpeed, d.wfSpeed).toInt();
+        d.fillTrace = s.value(key::displayFill,    d.fillTrace).toBool();
+        d.peakHold  = s.value(key::displayPeak,    d.peakHold).toBool();
+        d.split     = s.value(key::displaySplit,   d.split).toFloat();
+        d.background = s.value(key::displayBackground, d.background).toInt();
+        d.mapDay     = s.value(key::displayMapDay,     d.mapDay).toInt();
+        d.mapNight   = s.value(key::displayMapNight,   d.mapNight).toInt();
+        d.showGrid   = s.value(key::displayGrid,       d.showGrid).toBool();
+        d.showCall   = s.value(key::displayCallsign,   d.showCall).toBool();
+        d.showSolar  = s.value(key::displaySolar,      d.showSolar).toBool();
+        d.showVoacap = s.value(key::displayVoacap,     d.showVoacap).toBool();
+        d.showBandPlan = s.value(key::displayBandplan, d.showBandPlan).toBool();
+        d.showPrivileges = s.value(key::displayPrivileges, d.showPrivileges).toBool();
+        d.traceColor = s.value(key::displayTrace,      d.traceColor).toInt();
+        d.traceStyle = s.value(key::displayTraceStyle, d.traceStyle).toInt();
+        d.lineWidth  = s.value(key::displayLineWidth,  d.lineWidth).toFloat();
+        d.smoothPx   = s.value(key::displayFftSmooth,  d.smoothPx).toInt();
+        d.decombHz   = s.value(key::displayDecombHz,   d.decombHz).toInt();
+        d.dssFloor   = s.value(key::displayDssFloor,   d.dssFloor).toInt();
+        d.dssGain    = s.value(key::displayDssGain,    d.dssGain).toInt();
+        d.dssSpan    = s.value(key::displayDssSpan,    d.dssSpan).toInt();
+        d.dssShadow  = s.value(key::displayDssShadow,  d.dssShadow).toBool();
+        d.bigVfo     = s.value(key::displayBigVfo,     d.bigVfo).toBool();
+        d.showClock  = s.value(key::displayClock,      d.showClock).toBool();
+        d.showWfTime = s.value(key::displayWfTime,     d.showWfTime).toBool();
+        d.showCursor = s.value(key::displayCursor,     d.showCursor).toBool();
         // default: locked to the spectrum ref until first dragged apart
-        d.wfRefDb    = s.value("display/wfRef",      d.refDb).toFloat();
-        d.cwZap      = s.value("display/cwZap",      d.cwZap).toBool();
+        d.wfRefDb    = s.value(key::displayWfRef,      d.refDb).toFloat();
+        d.cwZap      = s.value(key::displayCwZap,      d.cwZap).toBool();
         cwZap_       = d.cwZap;
         dispPanel->setSettings(d);
         pan_->setDisplaySettings(d);
@@ -734,7 +735,7 @@ MainWindow::MainWindow(QWidget* parent)
     {
         QVector<FreqMarker> mk;
         for (const QString& e :
-             QSettings().value("panadapter/markers").toStringList()) {
+             QSettings().value(key::panadapterMarkers).toStringList()) {
             const int bar = e.indexOf('|');
             FreqMarker m;
             m.hz = e.left(bar < 0 ? e.size() : bar).toLongLong();
@@ -800,7 +801,7 @@ MainWindow::MainWindow(QWidget* parent)
                       "placed at the station's actual offset in the watering hole)");
     auto* wsjtOn = spotsMenu->addAction("My WSJT-X decodes");
     wsjtOn->setCheckable(true);
-    wsjtOn->setChecked(QSettings().value("spots/wsjtx", true).toBool());
+    wsjtOn->setChecked(QSettings().value(key::spotsWsjtx, true).toBool());
     wsjtOn->setToolTip("Stations OUR WSJT-X decodes — CQs and anyone calling you (orange\n"
                        "ring) — at their place in the passband, colored by this logbook.\n"
                        "Clicking one shows it; it never retunes (the dial is WSJT-X's)");
@@ -852,7 +853,7 @@ MainWindow::MainWindow(QWidget* parent)
     spotsMenu->addSeparator();
     // DX watch: patterns matched against every spot; hits get an orange
     // alert ring, a status-bar callout and (optionally) a beep.
-    watch_.setPatterns(QSettings().value("spots/watch").toString());
+    watch_.setPatterns(QSettings().value(key::spotsWatch).toString());
     auto* watchEdit = spotsMenu->addAction(
         QString("Watch list… (%1)").arg(watch_.count()));
     watchEdit->setToolTip(
@@ -864,9 +865,9 @@ MainWindow::MainWindow(QWidget* parent)
         "Hits ring orange on the panadapter and call out in the status bar.");
     auto* watchBeep = spotsMenu->addAction("Watch alert beep");
     watchBeep->setCheckable(true);
-    watchBeep->setChecked(QSettings().value("spots/watchBeep", true).toBool());
+    watchBeep->setChecked(QSettings().value(key::spotsWatchBeep, true).toBool());
     connect(watchBeep, &QAction::toggled, this, [](bool on) {
-        QSettings().setValue("spots/watchBeep", on);
+        QSettings().setValue(key::spotsWatchBeep, on);
     });
     spotsMenu->addSeparator();
     {   // Worked-before legend (colors fed from the cqrlog logbook).
@@ -904,9 +905,9 @@ MainWindow::MainWindow(QWidget* parent)
             {"gb7djk.dxcluster.net", 7300, "GB7DJK — DXSpider, UK"},
         };
         QSettings s;
-        const QString host  = s.value("spots/host", "dxc.ve7cc.net").toString();
-        const quint16 port  = static_cast<quint16>(s.value("spots/port", 23).toUInt());
-        const QString login = s.value("spots/login", stationCall).toString();
+        const QString host  = s.value(key::spotsHost, "dxc.ve7cc.net").toString();
+        const quint16 port  = static_cast<quint16>(s.value(key::spotsPort, 23).toUInt());
+        const QString login = s.value(key::spotsLogin, stationCall).toString();
         spotSrcAct_ = spotsMenu->addAction(QString("source: %1:%2 as %3")
                                                .arg(host).arg(port).arg(login));
         spotSrcAct_->setEnabled(false);          // the readout, as it always was
@@ -925,8 +926,8 @@ MainWindow::MainWindow(QWidget* parent)
             connect(act, &QAction::triggered, this, [this, act] {
                 const QStringList d = act->data().toStringList();
                 QSettings s;
-                s.setValue("spots/host", d.at(0));
-                s.setValue("spots/port", d.at(1).toInt());
+                s.setValue(key::spotsHost, d.at(0));
+                s.setValue(key::spotsPort, d.at(1).toInt());
                 applyClusterSettings();
             });
         }
@@ -945,21 +946,21 @@ MainWindow::MainWindow(QWidget* parent)
         connect(nodeOther, &QAction::triggered, this, [this, tickNode] {
             QSettings s;
             const QString cur = QString("%1:%2")
-                .arg(s.value("spots/host", "dxc.ve7cc.net").toString())
-                .arg(s.value("spots/port", 23).toInt());
+                .arg(s.value(key::spotsHost, "dxc.ve7cc.net").toString())
+                .arg(s.value(key::spotsPort, 23).toInt());
             bool ok = false;
             const QString t = QInputDialog::getText(this, "Cluster node",
                 "host:port (telnet DX cluster or RBN):", QLineEdit::Normal,
                 cur, &ok).trimmed();
             const int colon = t.lastIndexOf(':');
             if (!ok || t.isEmpty()) {
-                tickNode(s.value("spots/host").toString(), s.value("spots/port", 23).toInt());
+                tickNode(s.value(key::spotsHost).toString(), s.value(key::spotsPort, 23).toInt());
                 return;
             }
             const QString h = colon > 0 ? t.left(colon) : t;
             const int p = colon > 0 ? t.mid(colon + 1).toInt() : 7300;
-            s.setValue("spots/host", h);
-            s.setValue("spots/port", p > 0 ? p : 7300);
+            s.setValue(key::spotsHost, h);
+            s.setValue(key::spotsPort, p > 0 ? p : 7300);
             tickNode(h, p > 0 ? p : 7300);
             applyClusterSettings();
         });
@@ -970,22 +971,22 @@ MainWindow::MainWindow(QWidget* parent)
             bool ok = false;
             const QString t = QInputDialog::getText(this, "Cluster login",
                 "Callsign the node sees:", QLineEdit::Normal,
-                s.value("spots/login", s.value("station/callsign").toString()).toString(),
+                s.value(key::spotsLogin, s.value(key::stationCallsign).toString()).toString(),
                 &ok).trimmed().toUpper();
             if (!ok || t.isEmpty()) return;
-            s.setValue("spots/login", t);
+            s.setValue(key::spotsLogin, t);
             loginAct->setText(QString("Login as %1…").arg(t));
             applyClusterSettings();
         });
         spotsOnAct_ = spotsOn;                   // applyClusterSettings reconnects through it
         spotClient_.configure(host, port, login);
-        spotsOn->setChecked(s.value("spots/enabled", true).toBool());
-        dxOn->setChecked(s.value("spots/dx", true).toBool());
-        potaOn->setChecked(s.value("spots/pota", true).toBool());
-        ft8On->setChecked(s.value("spots/ft8", true).toBool());
-        fdvOn->setChecked(s.value("spots/freedv", false).toBool());
-        rttyOn->setChecked(s.value("spots/rtty", true).toBool());
-        n1Dupes->setChecked(s.value("spots/not1mmDupes", true).toBool());
+        spotsOn->setChecked(s.value(key::spotsEnabled, true).toBool());
+        dxOn->setChecked(s.value(key::spotsDx, true).toBool());
+        potaOn->setChecked(s.value(key::spotsPota, true).toBool());
+        ft8On->setChecked(s.value(key::spotsFt8, true).toBool());
+        fdvOn->setChecked(s.value(key::spotsFreedv, false).toBool());
+        rttyOn->setChecked(s.value(key::spotsRtty, true).toBool());
+        n1Dupes->setChecked(s.value(key::spotsNot1mmDupes, true).toBool());
     }
     spotsBtn->setMenu(spotsMenu);
     topLay->addSpacing(8);
@@ -1347,7 +1348,7 @@ MainWindow::MainWindow(QWidget* parent)
                     watch_.patterns(), &ok);
                 if (!ok) return;
                 watch_.setPatterns(t);
-                QSettings().setValue("spots/watch", t);
+                QSettings().setValue(key::spotsWatch, t);
                 watchEdit->setText(
                     QString("Watch list… (%1)").arg(watch_.count()));
                 watchNotified_.clear();
@@ -1358,12 +1359,12 @@ MainWindow::MainWindow(QWidget* parent)
         const bool want = skimEnable_->isChecked() || rttySkimEnable_->isChecked();
         if (want && !skimSrv_->active())
             skimSrv_->start(
-                quint16(QSettings().value("skim/telnetPort", 7300).toUInt()));
+                quint16(QSettings().value(key::skimTelnetPort, 7300).toUInt()));
         else if (!want && skimSrv_->active())
             skimSrv_->stop();
     };
     connect(skimEnable_, &QAction::toggled, this, [this, pushSpots, skimFeed](bool on) {
-        QSettings().setValue("skim/enabled", on);
+        QSettings().setValue(key::skimEnabled, on);
         applySkimGate();
         skimFeed();
         statusBar()->showMessage(on ? "CW skimmer ON (violet spots)"
@@ -1372,7 +1373,7 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(rttySkim_, &RttySkimmer::spotsChanged, this, pushSpots);
     connect(rttySkimEnable_, &QAction::toggled, this, [this, pushSpots, skimFeed](bool on) {
-        QSettings().setValue("skim/rtty", on);
+        QSettings().setValue(key::skimRtty, on);
         rttySkim_->setEnabled(on);
         skimFeed();
         statusBar()->showMessage(on ? "RTTY skimmer ON (RTTY spots)"
@@ -1486,14 +1487,14 @@ MainWindow::MainWindow(QWidget* parent)
     connect(&potaClient_, &PotaClient::statusChanged, this,
             [this](const QString& s) { statusBar()->showMessage(s, 4000); });
     connect(spotsOn, &QAction::toggled, this, [this, pushSpots, potaOn, fdvOn](bool on) {
-        QSettings().setValue("spots/enabled", on);
+        QSettings().setValue(key::spotsEnabled, on);
         spotClient_.setEnabled(on);
         potaClient_.setEnabled(on && potaOn->isChecked());
         updateFreedvLink();
         pushSpots();
     });
     connect(potaOn, &QAction::toggled, this, [this, pushSpots, spotsOn](bool on) {
-        QSettings().setValue("spots/pota", on);
+        QSettings().setValue(key::spotsPota, on);
         potaClient_.setEnabled(on && spotsOn->isChecked());
         pushSpots();
     });
@@ -1509,7 +1510,7 @@ MainWindow::MainWindow(QWidget* parent)
         pushSpots();
     });
     connect(n1Dupes, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("spots/not1mmDupes", on);
+        QSettings().setValue(key::spotsNot1mmDupes, on);
         not1mm_.setEnabled(on);
     });
     not1mm_.setEnabled(n1Dupes->isChecked());
@@ -1525,25 +1526,25 @@ MainWindow::MainWindow(QWidget* parent)
     connect(&freedv_, &FreeDvReporter::statusChanged, this,
             [this](const QString& s) { statusBar()->showMessage(s, 4000); });
     connect(fdvOn, &QAction::toggled, this, [this, pushSpots, spotsOn](bool on) {
-        QSettings().setValue("spots/freedv", on);
+        QSettings().setValue(key::spotsFreedv, on);
         updateFreedvLink();
         pushSpots();
     });
     connect(wsjtOn, &QAction::toggled, this, [pushSpots](bool on) {
-        QSettings().setValue("spots/wsjtx", on);
+        QSettings().setValue(key::spotsWsjtx, on);
         pushSpots();
     });
     connect(ft8On, &QAction::toggled, this, [this, pushSpots](bool on) {
-        QSettings().setValue("spots/ft8", on);
+        QSettings().setValue(key::spotsFt8, on);
         spotClient_.setFt8Wanted(on);              // reconfigures the node live
         pushSpots();
     });
     connect(dxOn, &QAction::toggled, this, [pushSpots](bool on) {
-        QSettings().setValue("spots/dx", on);
+        QSettings().setValue(key::spotsDx, on);
         pushSpots();
     });
     connect(rttyOn, &QAction::toggled, this, [pushSpots](bool on) {
-        QSettings().setValue("spots/rtty", on);
+        QSettings().setValue(key::spotsRtty, on);
         pushSpots();
     });
     // Spotter area: push the country list to the node (live if connected),
@@ -1561,7 +1562,7 @@ MainWindow::MainWindow(QWidget* parent)
     };
     for (int i = 0; i < static_cast<int>(std::size(kSpotAreas)); ++i)
         connect(areaActs[i], &QAction::triggered, this, [applyArea, i] {
-            QSettings().setValue("spots/area", kSpotAreas[i].name);
+            QSettings().setValue(key::spotsArea, kSpotAreas[i].name);
             applyArea(kSpotAreas[i].ctys, kSpotAreas[i].parks, kSpotAreas[i].name);
         });
     connect(areaCustom, &QAction::triggered, this,
@@ -1572,23 +1573,23 @@ MainWindow::MainWindow(QWidget* parent)
             "Custom spotter filter",
             "Spotter country prefixes (CC Cluster list, e.g. K,VE,XE):",
             QLineEdit::Normal,
-            s.value("spots/areaCustomCty", "K,VE,XE").toString(), &ok)
+            s.value(key::spotsAreaCustomCty, "K,VE,XE").toString(), &ok)
             .trimmed().toUpper();
         if (!ok || list.isEmpty()) {               // canceled: restore the check
-            const QString cur = s.value("spots/area", "North America").toString();
+            const QString cur = s.value(key::spotsArea, "North America").toString();
             for (int i = 0; i < static_cast<int>(std::size(kSpotAreas)); ++i)
                 if (cur == kSpotAreas[i].name) areaActs[i]->setChecked(true);
             if (cur == "Custom") areaCustom->setChecked(true);
             return;
         }
-        s.setValue("spots/area", "Custom");
-        s.setValue("spots/areaCustomCty", list);
+        s.setValue(key::spotsArea, "Custom");
+        s.setValue(key::spotsAreaCustomCty, list);
         applyArea(list, QString(), "custom (" + list + ")");
     });
     connect(spotsClear, &QAction::triggered, this, [this] { spotClient_.clear(); });
     {   // Restore the persisted area choice (default: North America).
         QSettings s;
-        const QString cur = s.value("spots/area", "North America").toString();
+        const QString cur = s.value(key::spotsArea, "North America").toString();
         bool found = false;
         for (int i = 0; i < static_cast<int>(std::size(kSpotAreas)); ++i)
             if (cur == kSpotAreas[i].name) {
@@ -1599,7 +1600,7 @@ MainWindow::MainWindow(QWidget* parent)
             }
         if (!found) {                              // stored custom list
             areaCustom->setChecked(true);
-            applyArea(s.value("spots/areaCustomCty", "").toString(), QString(),
+            applyArea(s.value(key::spotsAreaCustomCty, "").toString(), QString(),
                       "custom");
         }
     }
@@ -1747,17 +1748,17 @@ MainWindow::MainWindow(QWidget* parent)
         // rather than to a device path that exists on one developer's bench.
         static constexpr Ship kFleet[] = {
             {"Radio: USS Orion  (565)",    "orion",  nullptr,
-             "radio/deviceOrion", ""},
+             key::radioDeviceOrion, ""},
             {"Radio: USS Orion II  (566)", "orion2", nullptr,
-             "radio/deviceOrion", ""},
+             key::radioDeviceOrion, ""},
             {"Radio: USS Omni VII  588 — front panel (serial)", "omni8",
-             "serial", "radio/deviceSerial", ""},
+             "serial", key::radioDeviceSerial, ""},
             {"Radio: USS Omni VII  588 — remote (Ethernet)",    "omni8",
-             "remote", "radio/deviceRemote", ""},
+             "remote", key::radioDeviceRemote, ""},
         };
         const QString current = radioModelChoice();
         const QString curConn =
-            QSettings().value("radio/connection", "serial").toString();
+            QSettings().value(key::radioConnection, "serial").toString();
         for (const Ship& ship : kFleet) {
             auto* act = radioGroup->addAction(sdrMenu->addAction(ship.label));
             act->setCheckable(true);
@@ -1773,15 +1774,15 @@ MainWindow::MainWindow(QWidget* parent)
                 // Orion answers on /dev/ttyS0, not the /dev/orion default).
                 QString dev = s.value(ship.devKey).toString();
                 if (dev.isEmpty()) {
-                    const QString cur = s.value("radio/device").toString();
+                    const QString cur = s.value(key::radioDevice).toString();
                     const bool serialish = !cur.startsWith("udp:") && !cur.isEmpty();
                     dev = (!ship.conn && serialish) ? cur
                                                     : QString(ship.devDefault);
                     s.setValue(ship.devKey, dev);
                 }
-                s.setValue("radio/model", ship.model);
-                if (ship.conn) s.setValue("radio/connection", ship.conn);
-                s.setValue("radio/device", dev);
+                s.setValue(key::radioModel, ship.model);
+                if (ship.conn) s.setValue(key::radioConnection, ship.conn);
+                s.setValue(key::radioDevice, dev);
                 s.sync();
                 statusBar()->showMessage(
                     QString("radio: %1 — restarting…")
@@ -1812,8 +1813,8 @@ MainWindow::MainWindow(QWidget* parent)
         };
         {
             QSettings s;
-            const bool tripOn = s.value("radio/tripAudio", false).toBool();
-            const QString curSrc = s.value("radio/tripSource").toString();
+            const bool tripOn = s.value(key::radioTripAudio, false).toBool();
+            const QString curSrc = s.value(key::radioTripSource).toString();
             for (const TxSrc& t : kTxSrc) {
                 auto* act = txGroup->addAction(txMenu->addAction(t.label));
                 act->setCheckable(true);
@@ -1825,15 +1826,15 @@ MainWindow::MainWindow(QWidget* parent)
                 connect(act, &QAction::triggered, this, [this, t] {
                     QSettings s;
                     if (!t.srcKey) {
-                        s.setValue("radio/tripAudio", false);
+                        s.setValue(key::radioTripAudio, false);
                         statusBar()->showMessage(
                             "TX audio: off — restart to apply", 6000);
                         return;
                     }
                     const QString node = s.value(t.srcKey).toString();
-                    s.setValue("radio/tripSource", node);
-                    const bool wasOn = s.value("radio/tripAudio", false).toBool();
-                    s.setValue("radio/tripAudio", true);
+                    s.setValue(key::radioTripSource, node);
+                    const bool wasOn = s.value(key::radioTripAudio, false).toBool();
+                    s.setValue(key::radioTripAudio, true);
                     statusBar()->showMessage(
                         QString("TX audio: %1%2")
                             .arg(QString(t.label).section("  ", 0, 0))
@@ -1857,7 +1858,7 @@ MainWindow::MainWindow(QWidget* parent)
             const QString mdl = radioModelChoice();
             const bool omniRemote =
                 (mdl == "omni8" || mdl == "omni7")
-                && s.value("radio/device").toString().startsWith("udp:");
+                && s.value(key::radioDevice).toString().startsWith("udp:");
             auto* shapeMenu = sdrMenu->addMenu("TX audio shaping (bass/EQ)");
             shapeMenu->setEnabled(omniRemote);
             if (!omniRemote)
@@ -1896,13 +1897,13 @@ MainWindow::MainWindow(QWidget* parent)
                 act->setDefaultWidget(w);
                 shapeMenu->addAction(act);
             };
-            addShapeSlider("TX EQ", -20, 20, 1, "tx/eqDb", 0, " dB",
+            addShapeSlider("TX EQ", -20, 20, 1, key::txEqDb, 0, " dB",
                            [this](int v) {
                                radio_->setTxEq(v);
                                statusBar()->showMessage(
                                    QString("TX EQ %1 dB (+ = bassy)").arg(v));
                            });
-            addShapeSlider("Rolloff", 70, 300, 10, "tx/rolloffHz", 70, " Hz",
+            addShapeSlider("Rolloff", 70, 300, 10, key::txRolloffHz, 70, " Hz",
                            [this](int v) {
                                radio_->setTxRolloff(v);
                                statusBar()->showMessage(
@@ -2031,17 +2032,17 @@ MainWindow::MainWindow(QWidget* parent)
 
     {   // restore persisted RSP2 state before start() applies it
         QSettings s;
-        const bool useB  = s.value("sdr/antennaB", false).toBool();
-        const bool nMode = s.value("sdr/notchMode", false).toBool();
-        const bool bcn   = nMode || s.value("sdr/broadcastNotch", false).toBool();
+        const bool useB  = s.value(key::sdrAntennaB, false).toBool();
+        const bool nMode = s.value(key::sdrNotchMode, false).toBool();
+        const bool bcn   = nMode || s.value(key::sdrBroadcastNotch, false).toBool();
         // Notch mode owns the gain while it is on, but sdr/gRdB and sdr/lna
         // keep holding the OPERATOR's gain the whole time — that is what
         // switching notch mode off hands back, so it must never be written
         // over with the parked values.
         const int  gr = nMode ? SdrPlaySource::kNotchModeGRdB
-                              : std::clamp(s.value("sdr/gRdB", 40).toInt(), 20, 59);
+                              : std::clamp(s.value(key::sdrGRdB, 40).toInt(), 20, 59);
         const int  ls = nMode ? SdrPlaySource::kNotchModeLna
-                              : std::clamp(s.value("sdr/lna", 6).toInt(), 0, 8);
+                              : std::clamp(s.value(key::sdrLna, 6).toInt(), 0, 8);
         (useB ? antB : antA)->setChecked(true);
         bcNotch->setChecked(bcn);
         notchMode->setChecked(nMode);
@@ -2058,15 +2059,15 @@ MainWindow::MainWindow(QWidget* parent)
         ifVal->setText(QString("-%1 dB").arg(gr));
         sdr_.setGainLive(gr, ls);
         QSettings s;
-        s.setValue("sdr/gRdB", gr);
-        s.setValue("sdr/lna", ls);
+        s.setValue(key::sdrGRdB, gr);
+        s.setValue(key::sdrLna, ls);
         // Hand-set gain wins over notch mode, exactly as it does over Auto
         // LNA. Notch mode's own gain moves come through with the widgets
         // blocked, so they never land here.
         if (notchMode->isChecked()) {
             const QSignalBlocker b(notchMode);
             notchMode->setChecked(false);
-            s.setValue("sdr/notchMode", false);
+            s.setValue(key::sdrNotchMode, false);
         }
         // Raising the LNA past state 2 takes the broadcast notch out of
         // circuit (see SdrPlaySource::kNotchDeadAboveLna) — silently, in the
@@ -2083,14 +2084,14 @@ MainWindow::MainWindow(QWidget* parent)
     connect(ifGain, &QSlider::valueChanged, this, applySdrGain);
     connect(lna, &QComboBox::currentIndexChanged, this, applySdrGain);
     // --- Auto LNA wiring ---
-    autoLnaBox->setChecked(QSettings().value("sdr/autoLna", true).toBool());
+    autoLnaBox->setChecked(QSettings().value(key::sdrAutoLna, true).toBool());
     // Release floor: quiet must not invite the shack's RFI up out of the
     // noise (40 m grew spikes at LNA 1 the one evening this defaulted to
     // 0 — see AutoGain.h). Per-station RF fact, so a setting.
     autoLna_.setMinLna(QSettings().value("sdr/minLna", 3).toInt());
     autoLna_.reset(lna->currentIndex(), QDateTime::currentMSecsSinceEpoch());
     connect(autoLnaBox, &QCheckBox::toggled, this, [this, lna](bool on) {
-        QSettings().setValue("sdr/autoLna", on);
+        QSettings().setValue(key::sdrAutoLna, on);
         if (on)
             autoLna_.reset(lna->currentIndex(),
                            QDateTime::currentMSecsSinceEpoch());
@@ -2104,7 +2105,7 @@ MainWindow::MainWindow(QWidget* parent)
                 if (autoLnaBox->isChecked()) {
                     const QSignalBlocker b(autoLnaBox);
                     autoLnaBox->setChecked(false);
-                    QSettings().setValue("sdr/autoLna", false);
+                    QSettings().setValue(key::sdrAutoLna, false);
                     statusBar()->showMessage(
                         "Auto LNA off — manual control", 5000);
                 }
@@ -2127,7 +2128,7 @@ MainWindow::MainWindow(QWidget* parent)
                     dbfs, QDateTime::currentMSecsSinceEpoch());
                 if (!d.step) return;
                 sdr_.setGainLive(ifGain->value(), d.lna);
-                QSettings().setValue("sdr/lna", d.lna);
+                QSettings().setValue(key::sdrLna, d.lna);
                 {
                     const QSignalBlocker b(lna);   // don't trip manual-off
                     lna->setCurrentIndex(d.lna);
@@ -2148,7 +2149,7 @@ MainWindow::MainWindow(QWidget* parent)
     // keeps the gain from flapping between CW elements and SSB syllables.
     txMonAct_ = sdrMenu->addAction("TX monitor (gain drop on transmit)");
     txMonAct_->setCheckable(true);
-    txMonAct_->setChecked(QSettings().value("sdr/txMon", true).toBool());
+    txMonAct_->setChecked(QSettings().value(key::sdrTxMon, true).toBool());
     txMonAct_->setToolTip(
         "While transmitting, drop the RSP2 gain hard so your own signal\n"
         "shows cleanly on the panadapter (keying envelope, speech width)\n"
@@ -2160,21 +2161,21 @@ MainWindow::MainWindow(QWidget* parent)
     // monitor. Rides the TX monitor's detection and hang timer.
     txFlipAct_ = sdrMenu->addAction("Flip to the other antenna on TX");
     txFlipAct_->setCheckable(true);
-    txFlipAct_->setChecked(QSettings().value("sdr/txAntFlip", false).toBool());
+    txFlipAct_->setChecked(QSettings().value(key::sdrTxAntFlip, false).toBool());
     txFlipAct_->setToolTip(
         "While transmitting, switch the RSP2 to the opposite antenna port\n"
         "(back on the receive port after the TX-monitor hang). Empty port =\n"
         "quiet screen during TX; a TX sampler on that port = clean TX view.\n"
         "Needs TX monitor enabled — it shares the same transmit detection.");
     connect(txFlipAct_, &QAction::toggled, this, [](bool on) {
-        QSettings().setValue("sdr/txAntFlip", on);
+        QSettings().setValue(key::sdrTxAntFlip, on);
     });
     // Panic arming is TX-scoped by the txTick below — never armed on a
     // plain receive, no matter how hot the band runs the ADC.
     sdr_.setTxPanic(false);
     txMonEnabled_.store(txMonAct_->isChecked(), std::memory_order_relaxed);
     connect(txMonAct_, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("sdr/txMon", on);
+        QSettings().setValue(key::sdrTxMon, on);
         if (!on) sdr_.setTxPanic(false);
         txMonEnabled_.store(on, std::memory_order_relaxed);
         if (!on && txMonOn_) {
@@ -2186,7 +2187,7 @@ MainWindow::MainWindow(QWidget* parent)
     // and the Orion's meter poll flaps TX/RX with it — the SDR must NOT
     // chase that (live-found: gain bouncing during QSK strings). Longer
     // hang = calmer QSK at the cost of a deafer beat after the over.
-    txMonHangMs_ = QSettings().value("sdr/txMonHangS", 1).toInt() * 1000;
+    txMonHangMs_ = QSettings().value(key::sdrTxMonHangS, 1).toInt() * 1000;
     auto* hangMenu = sdrMenu->addMenu("TX monitor hang");
     styleMenu(hangMenu);
     auto* hangGrp = new QActionGroup(this);
@@ -2197,7 +2198,7 @@ MainWindow::MainWindow(QWidget* parent)
         a->setChecked(txMonHangMs_ == secs * 1000);
         connect(a, &QAction::triggered, this, [this, secs] {
             txMonHangMs_ = secs * 1000;
-            QSettings().setValue("sdr/txMonHangS", secs);
+            QSettings().setValue(key::sdrTxMonHangS, secs);
             statusBar()->showMessage(
                 QString("TX monitor hang %1 s").arg(secs), 4000);
         });
@@ -2235,7 +2236,7 @@ MainWindow::MainWindow(QWidget* parent)
             if (txAntFlipped_) {           // monitor turned off mid-TX:
                 txAntFlipped_ = false;     // never strand the RX antenna
                 sdr_.setAntennaB(
-                    QSettings().value("sdr/antennaB", false).toBool());
+                    QSettings().value(key::sdrAntennaB, false).toBool());
             }
             return;                        // latched flag was muting Auto
         }                                  // LNA (live-found: stuck LNA 0)
@@ -2271,7 +2272,7 @@ MainWindow::MainWindow(QWidget* parent)
             if (txFlipAct_->isChecked()) {
                 txAntFlipped_ = true;
                 sdr_.setAntennaB(
-                    !QSettings().value("sdr/antennaB", false).toBool());
+                    !QSettings().value(key::sdrAntennaB, false).toBool());
             }
             statusBar()->showMessage(txAntFlipped_
                 ? "TX monitor: gain dropped, antenna flipped"
@@ -2282,7 +2283,7 @@ MainWindow::MainWindow(QWidget* parent)
             if (txAntFlipped_) {
                 txAntFlipped_ = false;
                 sdr_.setAntennaB(
-                    QSettings().value("sdr/antennaB", false).toBool());
+                    QSettings().value(key::sdrAntennaB, false).toBool());
             }
             sdr_.setGainLive(txSaveGr_, txSaveLna_);
             iqPeak_.exchange(0.0f);        // don't feed TX peaks to Auto LNA
@@ -2297,12 +2298,12 @@ MainWindow::MainWindow(QWidget* parent)
     txTick->start();
     connect(antA, &QAction::triggered, this, [this] {
         sdr_.setAntennaB(false);
-        QSettings().setValue("sdr/antennaB", false);
+        QSettings().setValue(key::sdrAntennaB, false);
         statusBar()->showMessage("RSP2 antenna A (Orion)");
     });
     connect(antB, &QAction::triggered, this, [this] {
         sdr_.setAntennaB(true);
-        QSettings().setValue("sdr/antennaB", true);
+        QSettings().setValue(key::sdrAntennaB, true);
         statusBar()->showMessage("RSP2 antenna B (Omni VII)");
     });
     // The antenna entries above have always confirmed themselves in the status
@@ -2319,7 +2320,7 @@ MainWindow::MainWindow(QWidget* parent)
                     .arg(QString::fromStdString(sdr_.lastError())), 8000);
             return;
         }
-        QSettings().setValue("sdr/broadcastNotch", on);
+        QSettings().setValue(key::sdrBroadcastNotch, on);
         if (on && !sdr_.notchCanWork())
             statusBar()->showMessage(
                 QString("RSP2 broadcast notch ON but INERT at LNA %1 — this "
@@ -2339,7 +2340,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(notchMode, &QAction::toggled, this,
             [this, bcNotch, ifGain, ifVal, lna, autoLnaBox](bool on) {
         QSettings s;
-        s.setValue("sdr/notchMode", on);
+        s.setValue(key::sdrNotchMode, on);
         int gr, ls;
         if (on) {
             gr = SdrPlaySource::kNotchModeGRdB;
@@ -2350,11 +2351,11 @@ MainWindow::MainWindow(QWidget* parent)
             if (autoLnaBox->isChecked()) {
                 const QSignalBlocker b(autoLnaBox);
                 autoLnaBox->setChecked(false);
-                s.setValue("sdr/autoLna", false);
+                s.setValue(key::sdrAutoLna, false);
             }
         } else {
-            gr = std::clamp(s.value("sdr/gRdB", 40).toInt(), 20, 59);
-            ls = std::clamp(s.value("sdr/lna", 6).toInt(), 0, 8);
+            gr = std::clamp(s.value(key::sdrGRdB, 40).toInt(), 20, 59);
+            ls = std::clamp(s.value(key::sdrLna, 6).toInt(), 0, 8);
         }
         {
             const QSignalBlocker b1(ifGain), b2(lna);
@@ -2377,8 +2378,8 @@ MainWindow::MainWindow(QWidget* parent)
     txBar_ = new TxBar(this);
     {
         QSettings s;
-        txBar_->setAmpMode(s.value("amp/enabled", false).toBool(),
-                           s.value("amp/limit", 40).toInt());
+        txBar_->setAmpMode(s.value(key::ampEnabled, false).toBool(),
+                           s.value(key::ampLimit, 40).toInt());
     }
     // The rose, tuner card and solar block are sidebar boxes in both views.
     // SOLAR has no grid button: DISPLAY ▾ → "Solar data (NOAA)" is its
@@ -2592,7 +2593,7 @@ MainWindow::MainWindow(QWidget* parent)
     // the radio's meter at a moment the radio is honest (RF gain full up).
     // One offset, stored; the gRdB/LNA compensation keeps it valid across
     // every gain-slider move afterward.
-    sdrCalDb_ = QSettings().value("sdr/smeterCalDb", 0.0).toDouble();
+    sdrCalDb_ = QSettings().value(key::sdrSmeterCalDb, 0.0).toDouble();
     connect(smeter_, &SMeterWidget::calibrateRequested, this, [this] {
         if (std::isnan(lastRadioDbS9_) || std::isnan(lastSdrMeasDb_)) {
             statusBar()->showMessage(
@@ -2601,7 +2602,7 @@ MainWindow::MainWindow(QWidget* parent)
             return;
         }
         sdrCalDb_ = lastRadioDbS9_ - lastSdrMeasDb_;
-        QSettings().setValue("sdr/smeterCalDb", sdrCalDb_);
+        QSettings().setValue(key::sdrSmeterCalDb, sdrCalDb_);
         smeter_->useSdrSource();          // calibrating implies wanting it
         statusBar()->showMessage(
             QString("S-meter calibrated and switched to SDR source "
@@ -2640,7 +2641,7 @@ MainWindow::MainWindow(QWidget* parent)
                 if (tuneEntryDlg_ && radioTx_ && !meterSwrReady())
                     tuneEntryDlg_->setLiveSwr(swr);
             });
-    curAntenna_ = QSettings().value("swr/currentAntenna").toString();
+    curAntenna_ = QSettings().value(key::swrCurrentAntenna).toString();
     loadTuneTable();                               // tuner/amp settings box
     connect(tuneCard_, &TuneBoxWidget::clicked, this,
             &MainWindow::openTuneEntryHere);
@@ -2649,7 +2650,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(tuneCard_, &TuneBoxWidget::antennaChosen, this,
             &MainWindow::setAntenna);
     loadSwrRuns();                                 // antenna+band curves from disk
-    pan_->setShowSwr(QSettings().value("swr/show", true).toBool());
+    pan_->setShowSwr(QSettings().value(key::swrShow, true).toBool());
     refreshSwrOverlay();
     // Panic key: ESC drops a running SWR sweep (carrier off, all restored).
     auto* swrEsc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -2759,9 +2760,9 @@ MainWindow::MainWindow(QWidget* parent)
         }
     });
     connect(txBar_, &TxBar::tuneLevelChanged, this, [](int w) {
-        QSettings().setValue("tune/power", w);
+        QSettings().setValue(key::tunePower, w);
     });
-    txBar_->setTuneLevel(QSettings().value("tune/power", 20).toInt());
+    txBar_->setTuneLevel(QSettings().value(key::tunePower, 20).toInt());
 
     // DVR + voice keyer. Audio rides the same SignaLink (USB codec) path
     // fldigi uses: off-air takes are captured from its input (the radio's
@@ -2820,7 +2821,7 @@ MainWindow::MainWindow(QWidget* parent)
         // Over-air: remote rides TRIP (needs TX audio enabled — the keyed
         // radio only accepts the Ethernet stream); serial rides the SignaLink.
         if (overAir && radioDevUsed_.startsWith("udp:")
-            && !QSettings().value("radio/tripAudio", false).toBool()) {
+            && !QSettings().value(key::radioTripAudio, false).toBool()) {
             statusBar()->showMessage(
                 "DVR: turn on TX audio first (SDR ▸ TX audio ▸ Mic or "
                 "Digital) — over-air clips ride the Ethernet stream");
@@ -2911,8 +2912,8 @@ MainWindow::MainWindow(QWidget* parent)
     // Digital/voice audio switch: line-in for digital, mic for voice.
     {
         QSettings s;
-        lastMicGain_    = s.value("audio/voiceMic", 51).toInt();
-        lastSpeechProc_ = s.value("audio/voiceSpeech", 2).toInt();
+        lastMicGain_    = s.value(key::audioVoiceMic, 51).toInt();
+        lastSpeechProc_ = s.value(key::audioVoiceSpeech, 2).toInt();
     }
     connect(panel_, &ControlPanel::digitalToggled, this, [this](bool on) {
         if (fdvMode_ && !on) {                     // RADE rides the line input
@@ -2929,8 +2930,8 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(txBar_, &TxBar::ampModeChanged, this, [this](bool on, int limit) {
         QSettings s;
-        s.setValue("amp/enabled", on);
-        s.setValue("amp/limit", limit);
+        s.setValue(key::ampEnabled, on);
+        s.setValue(key::ampLimit, limit);
         if (on) radio_->queryTxPower();              // check the current drive now
         statusBar()->showMessage(on ? QString("amp mode: drive capped at %1 W").arg(limit)
                                     : "amp mode off");
@@ -3119,7 +3120,7 @@ MainWindow::MainWindow(QWidget* parent)
             // Only "which channel was last used" persists, never the values.
             const int ch = (idx == lastBandPress_)
                 ? (curReg_ + 1) % kChan60Count
-                : std::clamp(QSettings().value("band/60/chan", 2).toInt(),
+                : std::clamp(QSettings().value(key::band60Chan, 2).toInt(),
                              0, kChan60Count - 1);
             saveBandMemory();                       // stash the outgoing band
             recall60m(ch);
@@ -3135,7 +3136,7 @@ MainWindow::MainWindow(QWidget* parent)
         if (idx == lastBandPress_) {
             reg = (curReg_ + 1) % kStackCount;      // same button again: next reg
         } else {
-            reg = s.value(QString("band/%1/reg").arg(kBands[idx].label), 0).toInt();
+            reg = s.value(QString(key::bandReg).arg(kBands[idx].label), 0).toInt();
             reg = std::clamp(reg, 0, kStackCount - 1);
         }
         saveBandMemory();                           // stash the outgoing register
@@ -4067,7 +4068,7 @@ MainWindow::MainWindow(QWidget* parent)
     const char* devEnv = std::getenv("TTC_RADIO_DEV");
     const std::string radioDev = devEnv
         ? devEnv
-        : QSettings().value("radio/device").toString().toStdString();
+        : QSettings().value(key::radioDevice).toString().toStdString();
     radioDevUsed_ = QString::fromStdString(radioDev);
     radioUp_ = radio_->open(radioDev);
     if (radioUp_) {
@@ -4212,10 +4213,10 @@ MainWindow::MainWindow(QWidget* parent)
             // untouched radio keeps its own menu values.
             {
                 QSettings s;
-                if (s.contains("tx/eqDb"))
-                    radio_->setTxEq(s.value("tx/eqDb").toInt());
-                if (s.contains("tx/rolloffHz"))
-                    radio_->setTxRolloff(s.value("tx/rolloffHz").toInt());
+                if (s.contains(key::txEqDb))
+                    radio_->setTxEq(s.value(key::txEqDb).toInt());
+                if (s.contains(key::txRolloffHz))
+                    radio_->setTxRolloff(s.value(key::txRolloffHz).toInt());
             }
             // The routing panel's antenna matrix becomes the Omni's *C1V
             // relay (RX column + TX column) — probe-verified: binary d0,
@@ -4242,14 +4243,14 @@ MainWindow::MainWindow(QWidget* parent)
             // the Orion's line-in = dead air; radioSink_ stays empty so those
             // paths refuse (with a remote-aware message at the two sites).
             const QString ripSink =
-                QSettings().value("radio/ripSink").toString().trimmed();
+                QSettings().value(key::radioRipSink).toString().trimmed();
             radioSource_ = (ripSink.isEmpty() ? QStringLiteral("@DEFAULT_SINK@")
                                               : ripSink) + ".monitor";
             radioSink_.clear();
 
             volSl_[1]->disconnect();
             muteBtn_[1]->disconnect();
-            const int pc = QSettings().value("radio/ripVolume", 100).toInt();
+            const int pc = QSettings().value(key::radioRipVolume, 100).toInt();
             volSl_[1]->setEnabled(true);
             volLbl_[1]->setEnabled(true);
             muteBtn_[1]->setEnabled(true);
@@ -4276,7 +4277,7 @@ MainWindow::MainWindow(QWidget* parent)
                     const QSignalBlocker b(muteBtn_[1]);
                     muteBtn_[1]->setChecked(false);
                 }
-                QSettings().setValue("radio/ripVolume", v);
+                QSettings().setValue(key::radioRipVolume, v);
                 radio_->setRipVolume(v);
                 statusBar()->showMessage(QString("PC volume -> %1").arg(v));
             });
@@ -4309,13 +4310,13 @@ MainWindow::MainWindow(QWidget* parent)
     {
         QSettings s;
         const bool en =
-            s.value("meter/enabled", s.value("lp100a/enabled", false)).toBool();
+            s.value(key::meterEnabled, s.value(key::lp100aEnabled, false)).toBool();
         if (en) {
             const QString model =
-                s.value("meter/model", "lp100a").toString();
+                s.value(key::meterModel, "lp100a").toString();
             const char* mEnv = std::getenv("TTC_LPMETER_DEV");
             meterDevUsed_ = mEnv ? QString::fromLatin1(mEnv)
-                : s.value("meter/device", s.value("lp100a/device")).toString();
+                : s.value(key::meterDevice, s.value(key::lp100aDevice)).toString();
             const QString name = model == "powermaster"
                 ? QStringLiteral("PowerMaster") : QStringLiteral("LP-100A");
             meterName_ = name;
@@ -4388,18 +4389,18 @@ MainWindow::MainWindow(QWidget* parent)
     // setup/done; afterwards it lives in SDR menu → Station setup…
     // Never under selftest: a modal dialog wedges the offscreen harness
     // (its clean config always looks like a first run).
-    if (!QSettings().contains("setup/done") && !std::getenv("TTC_SELFTEST"))
+    if (!QSettings().contains(key::setupDone) && !std::getenv("TTC_SELFTEST"))
         QTimer::singleShot(800, this, &MainWindow::openSetup);
     layout_->finish();                  // restore the saved box arrangement
     // The SOLAR box answers to the DISPLAY tick, not to a saved box state:
     // after finish(), or restoreState() would have the last word.
     layout_->setSideBoxVisible(
-        "solar", QSettings().value("display/solar", true).toBool());
+        "solar", QSettings().value(key::displaySolar, true).toBool());
     // DISPLAY panel's sidebar picker: unticked buttons stay out of the
     // grid (sidebar/hidden, shared by both views). DISPLAY itself can't
     // be unticked — it is the way back to this list.
     {
-        QStringList hidden = QSettings().value("sidebar/hidden").toStringList();
+        QStringList hidden = QSettings().value(key::sidebarHidden).toStringList();
         hidden.removeAll(QStringLiteral("DISPLAY"));
         layout_->setHiddenSideButtons(hidden);
         QStringList names = layout_->sideButtonNames();
@@ -4409,13 +4410,13 @@ MainWindow::MainWindow(QWidget* parent)
                 [this](const QStringList& h) {
                     // Names this view doesn't have (the other view's boxes)
                     // keep their saved state.
-                    QStringList all = QSettings().value("sidebar/hidden").toStringList();
+                    QStringList all = QSettings().value(key::sidebarHidden).toStringList();
                     const QStringList mine = layout_->sideButtonNames();
                     all.erase(std::remove_if(all.begin(), all.end(),
                                              [&](const QString& n) { return mine.contains(n); }),
                               all.end());
                     all += h;
-                    QSettings().setValue("sidebar/hidden", all);
+                    QSettings().setValue(key::sidebarHidden, all);
                     layout_->setHiddenSideButtons(h);
                 });
     }
@@ -4424,10 +4425,10 @@ MainWindow::MainWindow(QWidget* parent)
 // Re-read spots/{host,port,login} and point the feed at them, live.
 void MainWindow::applyClusterSettings() {
     QSettings s;
-    const QString  host  = s.value("spots/host", "dxc.ve7cc.net").toString();
-    const quint16  port  = static_cast<quint16>(s.value("spots/port", 23).toUInt());
-    const QString  login = s.value("spots/login",
-                                   s.value("station/callsign", "")).toString();
+    const QString  host  = s.value(key::spotsHost, "dxc.ve7cc.net").toString();
+    const quint16  port  = static_cast<quint16>(s.value(key::spotsPort, 23).toUInt());
+    const QString  login = s.value(key::spotsLogin,
+                                   s.value(key::stationCallsign, "")).toString();
     spotClient_.configure(host, port, login);
     if (spotSrcAct_)                             // the SPOTS ▾ readout line
         spotSrcAct_->setText(QString("source: %1:%2 as %3")
@@ -4441,7 +4442,7 @@ void MainWindow::applyClusterSettings() {
 void MainWindow::openSetup() {
     const QString keyerDev =
         (cwWin_ && cwWin_->keyerOpen())
-            ? QSettings().value("cw/port").toString() : QString();
+            ? QSettings().value(key::cwPort).toString() : QString();
     SetupDialog dlg(radioDevUsed_, keyerDev, meterDevUsed_, radioUp_, this);
     if (dlg.exec() == QDialog::Accepted) {
         // The keyer choice applies NOW: it is the one setting whose whole
@@ -4520,7 +4521,7 @@ void MainWindow::maybeRunVoacap() {
     if (curBand_ < 0 || is60m(curBand_)) return;
     double la = 0.0, lo = 0.0;
     const QString grid =
-        QSettings().value("station/grid", "").toString().trimmed();
+        QSettings().value(key::stationGrid, "").toString().trimmed();
     if (!CtyLookup::gridToLatLon(grid, la, lo)) return;
     const int hour = QDateTime::currentDateTimeUtc().time().hour();
     const quint64 key = quint64(hour) * 1000000ull

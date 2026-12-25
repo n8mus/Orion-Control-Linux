@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "net/WeatherClient.h"
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 
 #include <QJsonArray>
@@ -25,15 +26,15 @@ void WeatherClient::start() {
 
 void WeatherClient::poll() {
     QSettings s;
-    const QString zip = s.value("station/zip").toString().trimmed();
+    const QString zip = s.value(key::stationZip).toString().trimmed();
     const quint64 gen = ++gen_;
     if (!zip.isEmpty()) {
         const QString cc = s.value("station/zipCountry", "us").toString().trimmed().toLower();
         const QString key = cc + "/" + zip;
-        if (s.value("weather/zipKey").toString() == key) {   // resolved before
+        if (s.value(key::weatherZipKey).toString() == key) {   // resolved before
             src_ = "ZIP " + zip;
-            fetchWeather(s.value("weather/lat").toDouble(),
-                         s.value("weather/lon").toDouble());
+            fetchWeather(s.value(key::weatherLat).toDouble(),
+                         s.value(key::weatherLon).toDouble());
             return;
         }
         QNetworkRequest req{QUrl(QString("https://api.zippopotam.us/%1/%2")
@@ -51,22 +52,22 @@ void WeatherClient::poll() {
             const double lat = p.value("latitude").toString().toDouble();
             const double lon = p.value("longitude").toString().toDouble();
             QSettings st;
-            st.setValue("weather/zipKey", key);
-            st.setValue("weather/lat", lat);
-            st.setValue("weather/lon", lon);
+            st.setValue(key::weatherZipKey, key);
+            st.setValue(key::weatherLat, lat);
+            st.setValue(key::weatherLon, lon);
             src_ = "ZIP " + zip;
             fetchWeather(lat, lon);
         });
         return;
     }
     double lat = 0, lon = 0;
-    if (!CtyLookup::gridToLatLon(s.value("station/grid").toString(), lat, lon)) {
+    if (!CtyLookup::gridToLatLon(s.value(key::stationGrid).toString(), lat, lon)) {
         d_ = WeatherData();                       // nothing to look up
         emit unlocated();
         emit updated();
         return;
     }
-    src_ = "grid " + s.value("station/grid").toString();
+    src_ = "grid " + s.value(key::stationGrid).toString();
     fetchWeather(lat, lon);
 }
 
@@ -111,18 +112,18 @@ QString WeatherClient::icon(int c) {
 }
 
 bool WeatherClient::miles() {
-    const QString up = QSettings().value("station/units", "auto").toString();
+    const QString up = QSettings().value(key::stationUnits, "auto").toString();
     return up == "mi"
         || (up == "auto" && QLocale().measurementSystem() != QLocale::MetricSystem);
 }
 
 static bool fahrenheit() {
-    const QString u = QSettings().value("weather/tempUnit").toString();
+    const QString u = QSettings().value(key::weatherTempUnit).toString();
     return u.isEmpty() ? WeatherClient::miles() : u == "F";
 }
 
 void WeatherClient::toggleTempUnit() {
-    QSettings().setValue("weather/tempUnit", fahrenheit() ? "C" : "F");
+    QSettings().setValue(key::weatherTempUnit, fahrenheit() ? "C" : "F");
 }
 
 QString WeatherClient::tempText() const {

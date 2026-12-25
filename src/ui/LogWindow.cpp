@@ -23,6 +23,7 @@
 #include "log/QsoContext.h"
 #include "log/QrzLookup.h"
 #include "net/RotorLink.h"
+#include "util/Keys.h"
 #include "util/Bearing.h"
 #include "util/BrowserGlobe.h"
 #include "util/CtyLookup.h"
@@ -305,7 +306,7 @@ void LogWindow::prefill(const QString& call, const QString& park,
 // QRZ button still explains what's missing when pressed by hand).
 void LogWindow::autoLookup() {
     if (!qrz_) return;
-    if (QSettings().value("up/qrzweb/user").toString().trimmed().isEmpty())
+    if (QSettings().value(key::upQrzwebUser).toString().trimmed().isEmpty())
         return;
     const QString c = call_->text().trimmed();
     if (c.size() >= 3) qrz_->lookup(c);
@@ -405,7 +406,7 @@ void LogWindow::updateRotor() {
     dxLat_ = dxLon_ = 999.0;
     double myLat = 0, myLon = 0, dxLat = 0, dxLon = 0;
     const QString myGrid =
-        QSettings().value("station/grid", "").toString();
+        QSettings().value(key::stationGrid, "").toString();
     bool haveMe = CtyLookup::gridToLatLon(myGrid, myLat, myLon);
     bool haveDx = false;
     // A typed DX grid beats the cty.dat country center.
@@ -430,7 +431,7 @@ void LogWindow::updateRotor() {
         if (!head.isEmpty()) head += "   ";
         // station/units: auto = the system locale's system (US -> miles).
         const QString up =
-            QSettings().value("station/units", "auto").toString();
+            QSettings().value(key::stationUnits, "auto").toString();
         const bool miles = up == "mi"
             || (up == "auto"
                 && QLocale().measurementSystem() != QLocale::MetricSystem);
@@ -453,13 +454,13 @@ void LogWindow::updateRotor() {
 void LogWindow::openBrowserGlobe() {
     double myLat = 0, myLon = 0;
     const QString myGrid =
-        QSettings().value("station/grid", "").toString();
+        QSettings().value(key::stationGrid, "").toString();
     if (!CtyLookup::gridToLatLon(myGrid, myLat, myLon)) return;
     if (dxLat_ > 500.0) return;               // no located DX yet
     const double km =
         bearing::distanceKm(myLat, myLon, dxLat_, dxLon_);
     const QString up =
-        QSettings().value("station/units", "auto").toString();
+        QSettings().value(key::stationUnits, "auto").toString();
     const bool miles = up == "mi"
         || (up == "auto"
             && QLocale().measurementSystem() != QLocale::MetricSystem);
@@ -468,7 +469,7 @@ void LogWindow::openBrowserGlobe() {
         : QString("%L1 km").arg(qRound(km));
     BrowserGlobe::show(
         myLat, myLon,
-        QSettings().value("station/callsign", "").toString(), myGrid,
+        QSettings().value(key::stationCallsign, "").toString(), myGrid,
         dxLat_, dxLon_, call_->text().trimmed().toUpper(),
         grid_->text().trimmed().toUpper(), dist,
         spAz_ >= 0 ? int(spAz_ + 0.5) : 0, country_->text());

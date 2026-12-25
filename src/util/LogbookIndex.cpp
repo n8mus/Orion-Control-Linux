@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "util/Keys.h"
 #include "util/LogbookIndex.h"
 
 #include <QDir>
@@ -25,7 +26,7 @@ QString cqrlogHome() {
 QString cqrlogDbName() {
     QSettings login(cqrlogHome() + "/.config/cqrlog/cqrlog_login.cfg",
                     QSettings::IniFormat);
-    const int n = login.value("cqrlog/LastOpenedLog",
+    const int n = login.value(key::cqrlogLastOpenedLog,
                               login.value("LastOpenedLog", 1)).toInt();
     return QString("cqrlog%1").arg(n, 3, 10, QChar('0'));
 }

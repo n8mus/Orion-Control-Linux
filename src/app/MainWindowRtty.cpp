@@ -20,6 +20,7 @@
 #include "log/QsoContext.h"
 #include "rtty/RttyDeck.h"
 #include "rtty/RttyEngine.h"
+#include "util/Keys.h"
 #include "util/LogbookIndex.h"
 
 namespace ttc {
@@ -50,7 +51,7 @@ void MainWindow::ensureRtty() {
     if (rtty_) return;
     ensureCwWindow();
     rtty_ = new RttyEngine(this);
-    rtty_->setMyCall(QSettings().value("station/callsign", "").toString());
+    rtty_->setMyCall(QSettings().value(key::stationCallsign, "").toString());
     if (audioSrc_)
         audioSrc_->setRawTap([this](const float* s, int n) { rtty_->feedAudio(s, n); });
     connect(rtty_, &RttyEngine::heard, this, [this](const QString& call, bool toMe) {
@@ -207,7 +208,7 @@ void MainWindow::setRttyMode(bool on, bool keepMode) {
         if (!digital_) setDigitalMode(true);
         rttyMode_ = true;
         ensureRtty();
-        rtty_->setMyCall(QSettings().value("station/callsign", "").toString());
+        rtty_->setMyCall(QSettings().value(key::stationCallsign, "").toString());
         rtty_->setSidebandUsb(rttySb_ == Mode::USB);
         rtty_->setRxEnabled(true);
         applyCwRxRouting();                  // the SignaLink capture runs

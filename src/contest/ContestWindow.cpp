@@ -32,6 +32,7 @@
 
 #include "contest/Cabrillo.h"
 #include "contest/ContestEngine.h"
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 
 namespace ttc {
@@ -54,12 +55,12 @@ ContestWindow::ContestWindow(ContestDb* db, const CtyLookup* cty,
         refreshResumeList();
     });
     const QByteArray geom =
-        QSettings().value("contest/mgrGeom").toByteArray();
+        QSettings().value(key::contestMgrGeom).toByteArray();
     if (!geom.isEmpty()) restoreGeometry(geom);
     refreshResumeList();
     // Come up on the live contest so the log grid is one click away.
     const qint64 last =
-        QSettings().value("contest/currentId", -1).toLongLong();
+        QSettings().value(key::contestCurrentId, -1).toLongLong();
     if (last > 0) openContest(last);
 }
 
@@ -101,22 +102,22 @@ void ContestWindow::buildUi() {
                         "(TT1, T17, 190), or plain digits.\nCabrillo always "
                         "gets digits.");
         cut->setCurrentIndex(std::max(0, cut->findData(
-            QSettings().value("contest/cutNumbers", "full").toString())));
+            QSettings().value(key::contestCutNumbers, "full").toString())));
         connect(cut, &QComboBox::currentIndexChanged, this, [cut] {
-            QSettings().setValue("contest/cutNumbers", cut->currentData());
+            QSettings().setValue(key::contestCutNumbers, cut->currentData());
         });
         h->addWidget(cut);
         h->addWidget(new QLabel("location:", this));
         locationEdit_ = new QLineEdit(
-            QSettings().value("contest/location", "").toString(), this);
+            QSettings().value(key::contestLocation, "").toString(), this);
         locationEdit_->setFixedWidth(50);
         locationEdit_->setToolTip(
             "Cabrillo LOCATION: (ARRL section / state)");
         h->addWidget(locationEdit_);
         h->addWidget(new QLabel("email:", this));
         emailEdit_ = new QLineEdit(
-            QSettings().value("station/email",
-                              QSettings().value("club/email").toString())
+            QSettings().value(key::stationEmail,
+                              QSettings().value(key::clubEmail).toString())
                 .toString(),
             this);
         emailEdit_->setObjectName("email");
@@ -124,7 +125,7 @@ void ContestWindow::buildUi() {
         emailEdit_->setToolTip("Cabrillo EMAIL: — the log robots require "
                                "it. Saved with your station.");
         connect(emailEdit_, &QLineEdit::editingFinished, this, [this] {
-            QSettings().setValue("station/email",
+            QSettings().setValue(key::stationEmail,
                                  emailEdit_->text().trimmed());
         });
         h->addWidget(emailEdit_);
@@ -318,12 +319,12 @@ void ContestWindow::newContest() {
             const QString v = s.value(key).toString().trimmed();
             if (!v.isEmpty()) field = v;
         };
-        seed("contest/lastCatOp", c.catOp);
-        seed("contest/lastCatAssisted", c.catAssisted);
-        seed("contest/lastCatPower", c.catPower);
-        seed("contest/lastCatTx", c.catTx);
-        seed("contest/lastCatStation", c.catStation);
-        seed("contest/lastClub", c.club);
+        seed(key::contestLastCatOp, c.catOp);
+        seed(key::contestLastCatAssisted, c.catAssisted);
+        seed(key::contestLastCatPower, c.catPower);
+        seed(key::contestLastCatTx, c.catTx);
+        seed(key::contestLastCatStation, c.catStation);
+        seed(key::contestLastClub, c.club);
         // Band and overlay are per-event choices — ALL / none each time.
     }
     const qint64 id = db_->createContest(c);
@@ -331,7 +332,7 @@ void ContestWindow::newContest() {
         status_->setText("could not create the contest (database error)");
         return;
     }
-    QSettings().setValue("contest/location",
+    QSettings().setValue(key::contestLocation,
                          locationEdit_->text().trimmed());
     trace(QString("NEW %1 \"%2\"").arg(d->id, c.title));
     openContest(id);
@@ -370,7 +371,7 @@ void ContestWindow::deleteContestRow() {
         title_->setText("no contest open");
         score_->clear();
         table_->setRowCount(0);
-        QSettings().remove("contest/currentId");
+        QSettings().remove(key::contestCurrentId);
     }
     refreshResumeList();
     status_->setText(QString("deleted \"%1\"").arg(c.title));
@@ -384,10 +385,10 @@ void ContestWindow::openContest(qint64 id) {
         return;
     }
     contestId_ = id;
-    QSettings().setValue("contest/currentId", id);
+    QSettings().setValue(key::contestCurrentId, id);
     ctx_ = ContestContext();
     ctx_.myCall =
-        QSettings().value("station/callsign", "").toString().toUpper();
+        QSettings().value(key::stationCallsign, "").toString().toUpper();
     CtyInfo me;
     if (cty_ && cty_->info(normalizeForCty(ctx_.myCall), me)) {
         ctx_.myCont = me.cont;
@@ -657,12 +658,12 @@ void ContestWindow::editCategories() {
     db_->updateContest(row_);
     // Remembered for newContest(): the next event starts from this setup.
     QSettings s;
-    s.setValue("contest/lastCatOp", row_.catOp);
-    s.setValue("contest/lastCatAssisted", row_.catAssisted);
-    s.setValue("contest/lastCatPower", row_.catPower);
-    s.setValue("contest/lastCatTx", row_.catTx);
-    s.setValue("contest/lastCatStation", row_.catStation);
-    s.setValue("contest/lastClub", row_.club);
+    s.setValue(key::contestLastCatOp, row_.catOp);
+    s.setValue(key::contestLastCatAssisted, row_.catAssisted);
+    s.setValue(key::contestLastCatPower, row_.catPower);
+    s.setValue(key::contestLastCatTx, row_.catTx);
+    s.setValue(key::contestLastCatStation, row_.catStation);
+    s.setValue(key::contestLastClub, row_.club);
     trace(QString("CAT %1 %2 %3 %4 %5 %6 %7")
               .arg(row_.catOp, row_.catAssisted, row_.catBand,
                    row_.catPower, row_.catMode, row_.catTx, row_.catStation));
@@ -725,24 +726,24 @@ void ContestWindow::exportCabrillo() {
     }
     CabrilloStation st;
     QSettings s;
-    st.call = s.value("station/callsign", "").toString().toUpper();
-    st.gridLocator = s.value("station/grid", "").toString();
-    st.location = s.value("contest/location", "").toString();
+    st.call = s.value(key::stationCallsign, "").toString().toUpper();
+    st.gridLocator = s.value(key::stationGrid, "").toString();
+    st.location = s.value(key::contestLocation, "").toString();
     // Setup → Station is the home (2026-10-27); the old contest/* keys
     // nobody could ever set are read as a fallback.
-    st.name = s.value("station/opname",
-                      s.value("contest/opname").toString()).toString();
-    st.address = s.value("station/address",
-                         s.value("contest/address").toString()).toString();
-    st.city = s.value("station/addrCity").toString();
-    st.state = s.value("station/addrState").toString();
-    st.postal = s.value("station/addrPostal").toString();
-    st.country = s.value("station/addrCountry").toString();
+    st.name = s.value(key::stationOpname,
+                      s.value(key::contestOpname).toString()).toString();
+    st.address = s.value(key::stationAddress,
+                         s.value(key::contestAddress).toString()).toString();
+    st.city = s.value(key::stationAddrCity).toString();
+    st.state = s.value(key::stationAddrState).toString();
+    st.postal = s.value(key::stationAddrPostal).toString();
+    st.country = s.value(key::stationAddrCountry).toString();
     // Sponsors' log robots require an EMAIL: header (All Asian rejects
     // without it). station/email is the home; club/email is the old
     // ClubLog address as a fallback so this is never blank again.
-    st.email = s.value("station/email",
-                       s.value("club/email").toString()).toString();
+    st.email = s.value(key::stationEmail,
+                       s.value(key::clubEmail).toString()).toString();
     st.club = row_.club;
     const QList<ContestDb::QtcRow> qtcs = db_->qtcRows(contestId_);
     const QList<ContestDb::QtcRcvdRow> rcvd = db_->qtcRcvdRows(contestId_);
@@ -869,7 +870,7 @@ void ContestWindow::exportAdif() {
     if (contestId_ < 0 || !def_) return;
     const QString suggested =
         QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)
-        + "/" + QSettings().value("station/callsign", "").toString()
+        + "/" + QSettings().value(key::stationCallsign, "").toString()
         + "-" + def_->cabrilloName + ".adi";
     const QString path = QFileDialog::getSaveFileName(
         this, "Export contest ADIF", suggested, "ADIF (*.adi *.adif)");
@@ -890,7 +891,7 @@ void ContestWindow::exportAdif() {
 }
 
 void ContestWindow::closeEvent(QCloseEvent* e) {
-    QSettings().setValue("contest/mgrGeom", saveGeometry());
+    QSettings().setValue(key::contestMgrGeom, saveGeometry());
     QDialog::closeEvent(e);
 }
 

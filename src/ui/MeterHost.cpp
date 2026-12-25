@@ -16,6 +16,7 @@
 #ifdef HAVE_AETHER_METERS
 #include "ui/aether/CrossNeedleMeterApplet.h"
 #include "ui/aether/LpMeterApplet.h"
+#include "util/Keys.h"
 #include "ui/aether/SMeterWidget.h"
 #endif
 
@@ -53,7 +54,7 @@ MeterHost::MeterHost(SMeterWidget* own, RadioController* radio, const Options& o
     if (opt.needle) needle_ = new AetherSDR::CrossNeedleMeterApplet;
     lp_ = new AetherSDR::LpMeterApplet;
     // Station power: 100 W radio, the amp's legal limit when it's in line.
-    const bool amp = QSettings().value("amp/enabled", false).toBool();
+    const bool amp = QSettings().value(key::ampEnabled, false).toBool();
     arc_->setPowerScale(amp ? 1500 : 100, amp);
     if (needle_) needle_->setPowerScale(amp ? 1500 : 100, amp);
 

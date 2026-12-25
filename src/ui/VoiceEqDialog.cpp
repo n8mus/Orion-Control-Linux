@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/Theme.h"
+#include "util/Keys.h"
 #include "ui/VoiceEqDialog.h"
 
 #include <QCheckBox>
@@ -410,10 +411,10 @@ VoiceEqDialog::VoiceEqDialog(const VoiceEqSettings& s, QWidget* parent)
     prof->addWidget(saveAs);
     prof->addWidget(del);
     lay->addLayout(prof);
-    fillProfiles(QSettings().value("vk/eqProfile").toString());
+    fillProfiles(QSettings().value(key::vkEqProfile).toString());
     // Edits keep the profile's name, marked "(modified)" until saved
     // (operator's ask: tweak the profile he is on, not a nameless curve).
-    const bool wasModified = QSettings().value("vk/eqProfileModified", false).toBool();
+    const bool wasModified = QSettings().value(key::vkEqProfileModified, false).toBool();
     modified_ = false;                             // so the mark is drawn now
     setModified(wasModified);
     const auto syncDelete = [this, del] {
@@ -534,11 +535,11 @@ VoiceEqDialog::VoiceEqDialog(const VoiceEqSettings& s, QWidget* parent)
     lay->addLayout(bRow);
 
     target_->setCurrentIndex(std::clamp(
-        QSettings().value("vk/eqTarget", 0).toInt(), 0, target_->count() - 1));
+        QSettings().value(key::vkEqTarget, 0).toInt(), 0, target_->count() - 1));
     curve_->setTarget(target_->currentIndex());
     connect(target_, &QComboBox::currentIndexChanged, this, [this](int i) {
         curve_->setTarget(i);
-        QSettings().setValue("vk/eqTarget", i);
+        QSettings().setValue(key::vkEqTarget, i);
     });
 
     applyTimer_ = new QTimer(this);
@@ -667,7 +668,7 @@ void VoiceEqDialog::fillProfiles(const QString& select) {
 }
 
 void VoiceEqDialog::setActiveProfile(const QString& key) {
-    QSettings().setValue("vk/eqProfile", key);
+    QSettings().setValue(key::vkEqProfile, key);
 }
 
 // The shown profile's name gets " (modified)" while the settings on screen
@@ -675,7 +676,7 @@ void VoiceEqDialog::setActiveProfile(const QString& key) {
 void VoiceEqDialog::setModified(bool m) {
     if (m && modified_) return;                    // already marked (drags fire a lot)
     modified_ = m;
-    QSettings().setValue("vk/eqProfileModified", m);
+    QSettings().setValue(key::vkEqProfileModified, m);
     const int idx = preset_->currentIndex();
     const QString key = preset_->currentData().toString();
     fillProfiles(key);                             // clean names first

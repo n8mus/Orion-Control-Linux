@@ -57,6 +57,7 @@
 #ifdef HAVE_WHISPER
 #include "asr/AsrEngine.h"
 #include "ui/CopyAssistWindow.h"
+#include "util/Keys.h"
 #include "util/LogbookIndex.h"
 #endif
 #include <QJsonDocument>
@@ -144,7 +145,7 @@ void MainWindow::setupLogUi() {
         }
         openLogWindow();
         logUdp_->writeDatagram("CQRNEWQSO", QHostAddress::LocalHost,
-            quint16(QSettings().value("log/port", 2334).toInt()));
+            quint16(QSettings().value(key::logPort, 2334).toInt()));
         // "Fresh QSO" has to mean fresh on BOTH sides: cqrlog's form goes
         // blank, so the console's DX box can't keep pointing at the
         // station just worked (operator had to clear it by hand).
@@ -225,7 +226,7 @@ void MainWindow::openLogWindow(const QString& call, const QString& park,
             if (logUdp_)
                 logUdp_->writeDatagram(
                     "CQRCLEAR", QHostAddress::LocalHost,
-                    quint16(QSettings().value("log/port", 2334).toInt()));
+                    quint16(QSettings().value(key::logPort, 2334).toInt()));
         });
         // Spot: hand the call up to the cluster at the dial frequency.
         connect(logWin_, &LogWindow::spotRequested, this,
@@ -910,7 +911,7 @@ void MainWindow::logFromContext() {
 
 void MainWindow::enrichQso(qint64 id, const QString& call) {
     if (!qrz_ || id < 0) return;
-    if (QSettings().value("up/qrzweb/user").toString().trimmed().isEmpty())
+    if (QSettings().value(key::upQrzwebUser).toString().trimmed().isEmpty())
         return;                            // no callbook login configured
     enrichPending_.insert(call.trimmed().toUpper(), id);
     qrz_->lookup(call);
@@ -966,7 +967,7 @@ void MainWindow::mirrorToCqrlog(const Qso& q, int delayMs) {
         if (logUdp_)
             logUdp_->writeDatagram(
                 d, QHostAddress::LocalHost,
-                quint16(QSettings().value("log/port", 2334).toInt()));
+                quint16(QSettings().value(key::logPort, 2334).toInt()));
     };
     if (delayMs > 0)
         QTimer::singleShot(delayMs, this, send);
@@ -988,7 +989,7 @@ void MainWindow::sendCqrLookup(const QString& call, const QString& park,
     // closed — the LOG button already does the is-anyone-listening probe.
     logUdp_->writeDatagram(
         msg.toUtf8(), QHostAddress::LocalHost,
-        quint16(QSettings().value("log/port", 2334).toInt()));
+        quint16(QSettings().value(key::logPort, 2334).toInt()));
 }
 
 // Build — but do not show — the CW window with its full plumbing:
@@ -1016,7 +1017,7 @@ void MainWindow::ensureTuneModel() {
         tuneModel_->setRtty(rt, rtty_ ? rtty_->markHz() : 0,
                             rtty_ ? rtty_->settings().shiftHz : 0,
                             rtty_ && rtty_->sidebandUsb());
-        tuneModel_->setCw(cw, QSettings().value("cw/pitchHz", 550).toInt(),
+        tuneModel_->setCw(cw, QSettings().value(key::cwPitchHz, 550).toInt(),
                           rigBwHz_, rigMode_ == Mode::CWL ? -1 : 1);
         tuneModel_->setTransmitting(radioTx_);
     });
@@ -1029,7 +1030,7 @@ void MainWindow::ensureCwWindow() {
     cwWin_->setContext(qsoContext());
     WindowLight::bind(cwBtn_, cwWin_);
     cwWin_->setMyCall(QSettings()
-        .value("station/callsign", "").toString());
+        .value(key::stationCallsign, "").toString());
     cwWin_->setHisCall(QString());
     // Double-clicked call in the decode pane rides the same rails
     // as a spot click: send it to cqrlog's New QSO, arm the %c macro.
@@ -1064,7 +1065,7 @@ void MainWindow::ensureCwWindow() {
         // weak-signal winner while the SDR rides the passive tap.
         // One decoder instance per source; exactly one enabled.
         const int pitch =
-            QSettings().value("cw/pitchHz", 550).toInt();
+            QSettings().value(key::cwPitchHz, 550).toInt();
         audioDec_ = new CwDecoder(48000.0, double(pitch), this);
         audioSrc_ = new AudioCwSource(audioDec_, this);
         audioSrc_->setTargetPitch(pitch);   // never notch the target
@@ -1123,14 +1124,14 @@ void MainWindow::ensureCwWindow() {
                 [this](const QString& t) {
                     statusBar()->showMessage(t, 6000);
                 });
-        rxRadio_ = QSettings().value("cw/rxRadio", false).toBool();
+        rxRadio_ = QSettings().value(key::cwRxRadio, false).toBool();
         const auto applyRouting = [this] { applyCwRxRouting(); };
         connect(cwWin_, &CwWindow::rxDecodeWanted, this,
                 [this, applyRouting](bool on) {
                     rxWanted_ = on;
                     applyRouting();
                 });
-        audioSrc_->setNr(QSettings().value("cw/nr", false).toBool());
+        audioSrc_->setNr(QSettings().value(key::cwNr, false).toBool());
         connect(cwWin_, &CwWindow::rxNrChanged, this,
                 [this](bool on) { audioSrc_->setNr(on); });
         connect(cwWin_, &CwWindow::zeroBeatRequested, this,
@@ -1163,12 +1164,12 @@ void MainWindow::ensureCwWindow() {
                 d->setSquelch(double(sql));
         };
         QSettings cs;
-        applyCfg(cs.value("cw/engine", true).toBool(),
-                 cs.value("cw/som", true).toBool(),
-                 cs.value("cw/deep", false).toBool(),
-                 cs.value("cw/attack", 1).toInt(),
-                 cs.value("cw/decay", 1).toInt());
-        applySql(cs.value("cw/squelch", 12).toInt());
+        applyCfg(cs.value(key::cwEngine, true).toBool(),
+                 cs.value(key::cwSom, true).toBool(),
+                 cs.value(key::cwDeep, false).toBool(),
+                 cs.value(key::cwAttack, 1).toInt(),
+                 cs.value(key::cwDecay, 1).toInt());
+        applySql(cs.value(key::cwSquelch, 12).toInt());
         connect(cwWin_, &CwWindow::rxDecodeConfigChanged, this,
                 applyCfg);
         connect(cwWin_, &CwWindow::rxSquelchChanged, this, applySql);
@@ -1317,8 +1318,8 @@ void MainWindow::wireRigCwPanel() {
 // which is what makes the reader work for an operator who isn't Jon.
 void MainWindow::applyCwPitch(int hz) {
     if (hz < 300 || hz > 1200) return;
-    if (QSettings().value("cw/pitchHz", 550).toInt() == hz) return;
-    QSettings().setValue("cw/pitchHz", hz);
+    if (QSettings().value(key::cwPitchHz, 550).toInt() == hz) return;
+    QSettings().setValue(key::cwPitchHz, hz);
     // The audio-path decoder mixes the sidetone down to DC, so its offset
     // IS the pitch — retune() is atomic and the capture thread applies it
     // at the next block. The SDR-path decoder is carrier-at-dial and the
@@ -1339,7 +1340,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
     // even without an SDR build; it just never gets IQ.
     skim_ = new SkimmerEngine(                     // rate must match the SDR
         double(kSdrCaptureHz),
-        std::clamp(QSettings().value("skim/channels", 24).toInt(), 4,
+        std::clamp(QSettings().value(key::skimChannels, 24).toInt(), 4,
                    SkimmerEngine::kMaxChannels),
         this);
     const auto ctyValid = [this](const QString& call) {
@@ -1375,7 +1376,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
     styleMenu(skimMenu);
     skimEnable_ = skimMenu->addAction("Skim the CW segment");
     skimEnable_->setCheckable(true);
-    skimEnable_->setChecked(QSettings().value("skim/enabled", false).toBool());
+    skimEnable_->setChecked(QSettings().value(key::skimEnabled, false).toBool());
     skimEnable_->setToolTip(
         "Run the decoder channels over the CW segment of the current "
         "band.\nCalls are validated against the country file and "
@@ -1397,7 +1398,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
             grp->addAction(a);
             connect(a, &QAction::triggered, this, [this, n] {
                 skim_->setChannelCount(n);
-                QSettings().setValue("skim/channels", n);
+                QSettings().setValue(key::skimChannels, n);
                 statusBar()->showMessage(
                     QString("CW skimmer: %1 channels").arg(n), 5000);
             });
@@ -1405,7 +1406,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
     }
     rttySkimEnable_ = skimMenu->addAction("Skim RTTY");
     rttySkimEnable_->setCheckable(true);
-    rttySkimEnable_->setChecked(QSettings().value("skim/rtty", false).toBool());
+    rttySkimEnable_->setChecked(QSettings().value(key::skimRtty, false).toBool());
     rttySkimEnable_->setToolTip(
         "Decode every RTTY station in the band's RTTY window at once\n"
         "(45.45 baud, 170 Hz); calls appear as RTTY spots. Independent of\n"
@@ -1456,7 +1457,7 @@ void MainWindow::setupSkimUi(const QString& stationCall) {
             });
     auto* skimTelnet = skimMenu->addAction(
         QString("Telnet feed on localhost:%1 (for cqrlog)")
-            .arg(QSettings().value("skim/telnetPort", 7300).toInt()));
+            .arg(QSettings().value(key::skimTelnetPort, 7300).toInt()));
     skimTelnet->setEnabled(false);
     skimTelnet->setToolTip(
         "While the skimmer runs, its finds are served in DX-cluster telnet\n"
@@ -1888,16 +1889,16 @@ void MainWindow::setupRotorUi() {
         rotState->setText(s);
     };
     rotor_.configure();
-    rotOn->setChecked(QSettings().value("rotor/enabled", false).toBool());
-    rotFollow->setChecked(QSettings().value("rotor/track", false).toBool());
+    rotOn->setChecked(QSettings().value(key::rotorEnabled, false).toBool());
+    rotFollow->setChecked(QSettings().value(key::rotorTrack, false).toBool());
     rotor_.setActive(rotOn->isChecked());
     connect(rotOn, &QAction::toggled, this, [this, rotRefresh](bool on) {
-        QSettings().setValue("rotor/enabled", on);
+        QSettings().setValue(key::rotorEnabled, on);
         rotor_.setActive(on);
         rotRefresh();
     });
     connect(rotFollow, &QAction::toggled, this, [](bool on) {
-        QSettings().setValue("rotor/track", on);
+        QSettings().setValue(key::rotorTrack, on);
     });
     connect(&rotor_, &RotorLink::azimuthChanged, this,
             [this, rotRefresh](double az) {
@@ -2008,56 +2009,56 @@ namespace {
 SdrRx::Settings loadSdrRxSettings() {
     QSettings q;
     SdrRx::Settings s;
-    s.volumeDb = float(q.value("sdrrx/volumeDb", s.volumeDb).toDouble());
-    s.agc = SdrRx::Agc(std::clamp(q.value("sdrrx/agc", int(s.agc)).toInt(), 0, 4));
-    s.nb = SdrRx::NoiseBlanker(std::clamp(q.value("sdrrx/nb", 0).toInt(), 0, 2));
-    s.nr = SdrRx::NoiseReduction(std::clamp(q.value("sdrrx/nr", 0).toInt(), 0, 3));
-    s.snb = q.value("sdrrx/snb", false).toBool();
-    s.anf = q.value("sdrrx/anf", false).toBool();
-    s.rnnoise = q.value("sdrrx/rnnoise", false).toBool();
+    s.volumeDb = float(q.value(key::sdrrxVolumeDb, s.volumeDb).toDouble());
+    s.agc = SdrRx::Agc(std::clamp(q.value(key::sdrrxAgc, int(s.agc)).toInt(), 0, 4));
+    s.nb = SdrRx::NoiseBlanker(std::clamp(q.value(key::sdrrxNb, 0).toInt(), 0, 2));
+    s.nr = SdrRx::NoiseReduction(std::clamp(q.value(key::sdrrxNr, 0).toInt(), 0, 3));
+    s.snb = q.value(key::sdrrxSnb, false).toBool();
+    s.anf = q.value(key::sdrrxAnf, false).toBool();
+    s.rnnoise = q.value(key::sdrrxRnnoise, false).toBool();
     // The RX EQ is stored as the voice keyer's EQ JSON (same 8 slots, same
     // validation of slot types); never configured = flat and off.
-    const QJsonDocument eq = QJsonDocument::fromJson(q.value("sdrrx/eq").toByteArray());
+    const QJsonDocument eq = QJsonDocument::fromJson(q.value(key::sdrrxEq).toByteArray());
     const VoiceEqSettings v = eq.isObject()
         ? VoiceEqSettings::fromJson(eq.object())
         : VoiceEqSettings::preset(VoiceEqSettings::Preset::Flat);
     s.eqOn = v.enabled;
     for (size_t i = 0; i < s.eq.size(); ++i) s.eq[i] = v.bands[i];
-    s.gateOn = q.value("sdrrx/gateOn", false).toBool();
-    s.gateThrDb = std::clamp(float(q.value("sdrrx/gateThrDb", s.gateThrDb).toDouble()), -70.f, -10.f);
-    s.gateFloorDb = std::clamp(float(q.value("sdrrx/gateFloorDb", s.gateFloorDb).toDouble()), -40.f, 0.f);
-    s.compOn = q.value("sdrrx/compOn", false).toBool();
-    s.compThrDb = std::clamp(float(q.value("sdrrx/compThrDb", s.compThrDb).toDouble()), -50.f, 0.f);
-    s.compRatio = std::clamp(float(q.value("sdrrx/compRatio", s.compRatio).toDouble()), 1.f, 6.f);
-    s.compMakeupDb = std::clamp(float(q.value("sdrrx/compMakeupDb", s.compMakeupDb).toDouble()), 0.f, 18.f);
-    s.mute = q.value("sdrrx/mute", false).toBool();
-    s.boost = q.value("sdrrx/boost", false).toBool();
-    s.rade = q.value("sdrrx/rade", false).toBool();
+    s.gateOn = q.value(key::sdrrxGateOn, false).toBool();
+    s.gateThrDb = std::clamp(float(q.value(key::sdrrxGateThrDb, s.gateThrDb).toDouble()), -70.f, -10.f);
+    s.gateFloorDb = std::clamp(float(q.value(key::sdrrxGateFloorDb, s.gateFloorDb).toDouble()), -40.f, 0.f);
+    s.compOn = q.value(key::sdrrxCompOn, false).toBool();
+    s.compThrDb = std::clamp(float(q.value(key::sdrrxCompThrDb, s.compThrDb).toDouble()), -50.f, 0.f);
+    s.compRatio = std::clamp(float(q.value(key::sdrrxCompRatio, s.compRatio).toDouble()), 1.f, 6.f);
+    s.compMakeupDb = std::clamp(float(q.value(key::sdrrxCompMakeupDb, s.compMakeupDb).toDouble()), 0.f, 18.f);
+    s.mute = q.value(key::sdrrxMute, false).toBool();
+    s.boost = q.value(key::sdrrxBoost, false).toBool();
+    s.rade = q.value(key::sdrrxRade, false).toBool();
     return s;
 }
 void saveSdrRxSettings(const SdrRx::Settings& s) {
     QSettings q;
-    q.setValue("sdrrx/volumeDb", s.volumeDb);
-    q.setValue("sdrrx/agc", int(s.agc));
-    q.setValue("sdrrx/nb", int(s.nb));
-    q.setValue("sdrrx/nr", int(s.nr));
-    q.setValue("sdrrx/snb", s.snb);
-    q.setValue("sdrrx/anf", s.anf);
-    q.setValue("sdrrx/rnnoise", s.rnnoise);
+    q.setValue(key::sdrrxVolumeDb, s.volumeDb);
+    q.setValue(key::sdrrxAgc, int(s.agc));
+    q.setValue(key::sdrrxNb, int(s.nb));
+    q.setValue(key::sdrrxNr, int(s.nr));
+    q.setValue(key::sdrrxSnb, s.snb);
+    q.setValue(key::sdrrxAnf, s.anf);
+    q.setValue(key::sdrrxRnnoise, s.rnnoise);
     VoiceEqSettings v = VoiceEqSettings::preset(VoiceEqSettings::Preset::Flat);
     v.enabled = s.eqOn;
     for (size_t i = 0; i < s.eq.size(); ++i) v.bands[i] = s.eq[i];
-    q.setValue("sdrrx/gateOn", s.gateOn);
-    q.setValue("sdrrx/gateThrDb", s.gateThrDb);
-    q.setValue("sdrrx/gateFloorDb", s.gateFloorDb);
-    q.setValue("sdrrx/compOn", s.compOn);
-    q.setValue("sdrrx/compThrDb", s.compThrDb);
-    q.setValue("sdrrx/compRatio", s.compRatio);
-    q.setValue("sdrrx/compMakeupDb", s.compMakeupDb);
-    q.setValue("sdrrx/mute", s.mute);
-    q.setValue("sdrrx/boost", s.boost);
-    q.setValue("sdrrx/rade", s.rade);
-    q.setValue("sdrrx/eq", QJsonDocument(v.toJson()).toJson(QJsonDocument::Compact));
+    q.setValue(key::sdrrxGateOn, s.gateOn);
+    q.setValue(key::sdrrxGateThrDb, s.gateThrDb);
+    q.setValue(key::sdrrxGateFloorDb, s.gateFloorDb);
+    q.setValue(key::sdrrxCompOn, s.compOn);
+    q.setValue(key::sdrrxCompThrDb, s.compThrDb);
+    q.setValue(key::sdrrxCompRatio, s.compRatio);
+    q.setValue(key::sdrrxCompMakeupDb, s.compMakeupDb);
+    q.setValue(key::sdrrxMute, s.mute);
+    q.setValue(key::sdrrxBoost, s.boost);
+    q.setValue(key::sdrrxRade, s.rade);
+    q.setValue(key::sdrrxEq, QJsonDocument(v.toJson()).toJson(QJsonDocument::Compact));
 }
 }  // namespace
 #endif
@@ -2070,7 +2071,7 @@ void MainWindow::updateSdrRxDemod() {
     if (!sdrRx_) return;
     int lo = 0, hi = 0;
     edgesFromRig(rigMode_, rigBwHz_, rigPbtHz_, lo, hi);
-    sdrRx_->setDemod(rigMode_, lo, hi, QSettings().value("cw/pitchHz", 550).toInt());
+    sdrRx_->setDemod(rigMode_, lo, hi, QSettings().value(key::cwPitchHz, 550).toInt());
 #endif
 }
 
@@ -2102,10 +2103,10 @@ void MainWindow::setupSdrRxUi(QMenu* sdrMenu) {
     // FreeDV mode switches it without touching that (live-found: a session
     // that ended inside FreeDV came back with the SDR audio on, loud).
     const auto setOn = [this, open](bool v, bool persist = true) -> bool {
-        if (persist) QSettings().setValue("sdrrx/on", v);
+        if (persist) QSettings().setValue(key::sdrrxOn, v);
         if (v) {
             if (!sdrRx_->start(std::string())) {
-                if (persist) QSettings().setValue("sdrrx/on", false);
+                if (persist) QSettings().setValue(key::sdrrxOn, false);
                 statusBar()->showMessage("SDR RX: could not start pacat", 8000);
                 return false;
             }
@@ -2121,7 +2122,7 @@ void MainWindow::setupSdrRxUi(QMenu* sdrMenu) {
     sdrRxUserSetOn_ = [setOn](bool v) { return setOn(v, true); }; // the SDR button's
     connect(open, &QAction::triggered, this, [this, setOn] {
         if (!sdrRxDlg_) {
-            auto* dlg = new SdrRxDialog(QSettings().value("sdrrx/on", false).toBool(),
+            auto* dlg = new SdrRxDialog(QSettings().value(key::sdrrxOn, false).toBool(),
                                         loadSdrRxSettings(), this);
             dlg->setAttribute(Qt::WA_DeleteOnClose);
             sdrRxDlg_ = dlg;
@@ -2150,7 +2151,7 @@ void MainWindow::setupSdrRxUi(QMenu* sdrMenu) {
         sdrRxDlg_->activateWindow();
     });
     setupCopyAssistUi(sdrMenu);                    // its tap goes in before start
-    if (QSettings().value("sdrrx/on", false).toBool()) setOn(true);
+    if (QSettings().value(key::sdrrxOn, false).toBool()) setOn(true);
 
     // Silent while transmitting: the RSP2 hears our own carrier. TX context
     // is the meter-poll TX state, the TX monitor's own record of it, VK
@@ -2209,8 +2210,8 @@ void MainWindow::setupCopyAssistUi(QMenu* sdrMenu) {
                      "on this PC), callsigns clickable into the log");
     const auto setOn = [this](bool on, int threads) {
         QSettings q;
-        q.setValue("asr/on", on);
-        q.setValue("asr/threads", threads);
+        q.setValue(key::asrOn, on);
+        q.setValue(key::asrThreads, threads);
         asr_->stop();
         if (!on) {
             if (caWin_) caWin_->setStatus("off");
@@ -2219,7 +2220,7 @@ void MainWindow::setupCopyAssistUi(QMenu* sdrMenu) {
         const QString model = q.value("asr/model", AsrEngine::defaultModelPath()).toString();
         QString err;
         if (!asr_->start(model, threads, &err)) {
-            q.setValue("asr/on", false);
+            q.setValue(key::asrOn, false);
             if (caWin_) { caWin_->setOn(false); caWin_->setStatus(err); }
             statusBar()->showMessage("Copy Assist: " + err, 8000);
             return;
@@ -2232,7 +2233,7 @@ void MainWindow::setupCopyAssistUi(QMenu* sdrMenu) {
     connect(open, &QAction::triggered, this, [this, setOn] {
         if (!caWin_) {
             QSettings q;
-            auto* w = new CopyAssistWindow(asr_->running(), q.value("asr/threads", 8).toInt(), this);
+            auto* w = new CopyAssistWindow(asr_->running(), q.value(key::asrThreads, 8).toInt(), this);
             w->setAttribute(Qt::WA_DeleteOnClose);
             caWin_ = w;
             w->setStatusFor([this](const QString& call, qint64 hz) {
@@ -2267,7 +2268,7 @@ void MainWindow::setupCopyAssistUi(QMenu* sdrMenu) {
         QStringList calls;
         for (const auto& n : near)
             if (!calls.contains(n.second) && calls.size() < 8) calls << n.second;
-        if (const QString me = QSettings().value("station/callsign").toString(); !me.isEmpty()) calls << me;
+        if (const QString me = QSettings().value(key::stationCallsign).toString(); !me.isEmpty()) calls << me;
         asr_->setHints(calls, dial);
         if (caWin_ && sdrRx_->running())
             caWin_->setStatus(QString("listening — %1 s queued; hints: %2")
@@ -2275,7 +2276,7 @@ void MainWindow::setupCopyAssistUi(QMenu* sdrMenu) {
     });
     hints->start();
     QSettings q;
-    if (q.value("asr/on", false).toBool()) setOn(true, q.value("asr/threads", 8).toInt());
+    if (q.value(key::asrOn, false).toBool()) setOn(true, q.value(key::asrThreads, 8).toInt());
 #endif
 }
 
@@ -2316,7 +2317,7 @@ void MainWindow::setupWinlinkUi(QMenu* menu) {
             return refuse("SignaLink not found in PipeWire");
         const QString logDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ardop";
         QDir().mkpath(logDir);
-        const QString call = QSettings().value("station/callsign", "").toString().toUpper();
+        const QString call = QSettings().value(key::stationCallsign, "").toString().toUpper();
         if (call.isEmpty()) return refuse("set your callsign first (Setup → Station)");
         ardop_ = new QProcess(this);
         ardop_->setProcessChannelMode(QProcess::MergedChannels);
@@ -2343,8 +2344,8 @@ void MainWindow::setupWinlinkUi(QMenu* menu) {
     connect(wl->addAction("Open the ARDOP level page"), &QAction::triggered,
             this, [] { QDesktopServices::openUrl(QUrl("http://localhost:8514")); });
     connect(wl->addAction("Pat settings for this station…"), &QAction::triggered, this, [this] {
-        const QString call = QSettings().value("station/callsign", "").toString().toUpper();
-        const QString grid = QSettings().value("station/grid", "").toString();
+        const QString call = QSettings().value(key::stationCallsign, "").toString().toUpper();
+        const QString grid = QSettings().value(key::stationGrid, "").toString();
         const QString snippet = QString(
             "  \"mycall\": \"%1\",\n"
             "  \"locator\": \"%2\",\n"
@@ -2390,9 +2391,9 @@ void MainWindow::setupWinlinkUi(QMenu* menu) {
     watch->setCheckable(true);
     watch->setToolTip("Watches Pat's own web socket (localhost:8080): while a Winlink session\n"
                       "dials or is connected, DIG goes on and LIVE / RADE / VK / MOX stand down");
-    watch->setChecked(QSettings().value("winlink/watch", true).toBool());
+    watch->setChecked(QSettings().value(key::winlinkWatch, true).toBool());
     connect(watch, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("winlink/watch", on);
+        QSettings().setValue(key::winlinkWatch, on);
         pat_.setEnabled(on);
     });
     wlLabel_ = new QLabel(this);
@@ -2446,11 +2447,11 @@ void MainWindow::updateFreedvLink() {
     const bool spotsWanted = spotsOnAct_ && spotsOnAct_->isChecked()
                           && fdvSpotsAct_ && fdvSpotsAct_->isChecked();
     QSettings q;
-    const QString call = q.value("station/callsign", "").toString().toUpper();
+    const QString call = q.value(key::stationCallsign, "").toString().toUpper();
     // Never report a station with no call (a fresh install has none).
     const bool report = fdvMode_ && !call.isEmpty()
-                     && q.value("freedv/report", false).toBool();
-    const QString grid = q.value("station/grid", "").toString();
+                     && q.value(key::freedvReport, false).toBool();
+    const QString grid = q.value(key::stationGrid, "").toString();
     const QString sw = QStringLiteral("tentec-console " TTC_VERSION);
     freedv_.setReporting(report, call, grid, sw, true);
     psk_.setIdentity(call, grid, sw);
@@ -2538,7 +2539,7 @@ void MainWindow::setFdvMode(bool on, bool keepMode) {
             setFdvMode(false);                     // unwind — fdvMode_ is still true,
             return;                                // so this restores the radio
         }
-        if (live_) live_->setRadeLevelDb(float(QSettings().value("fdv/txLevelDb", 0).toInt()));
+        if (live_) live_->setRadeLevelDb(float(QSettings().value(key::fdvTxLevelDb, 0).toInt()));
         // Receive: the SDR decodes RADE.
         fdvAnalog_ = false;
         applySdrRxSettings();
@@ -2593,9 +2594,9 @@ void MainWindow::openFreeDvWindow() {
         w->setAttribute(Qt::WA_DeleteOnClose);
         fdvWin_ = w;
         QSettings q;
-        w->setMyGrid(q.value("station/grid", "").toString());
-        w->setControls(fdvAnalog_, q.value("fdv/txLevelDb", 0).toInt(),
-                       q.value("freedv/report", false).toBool(), q.value("fdv/message").toString());
+        w->setMyGrid(q.value(key::stationGrid, "").toString());
+        w->setControls(fdvAnalog_, q.value(key::fdvTxLevelDb, 0).toInt(),
+                       q.value(key::freedvReport, false).toBool(), q.value(key::fdvMessage).toString());
         w->setStatusFor([this](const QString& call, qint64 hz) {
             return logbook_.ready() ? logbook_.status(call, LogbookIndex::bandForHz(hz)).toLatin1() : '?';
         });
@@ -2618,15 +2619,15 @@ void MainWindow::openFreeDvWindow() {
         });
 #endif
         connect(w, &FreeDvWindow::txLevelChanged, this, [this](int db) {
-            QSettings().setValue("fdv/txLevelDb", db);
+            QSettings().setValue(key::fdvTxLevelDb, db);
             if (live_) live_->setRadeLevelDb(float(db));
         });
         connect(w, &FreeDvWindow::reportChanged, this, [this](bool on) {
-            QSettings().setValue("freedv/report", on);
+            QSettings().setValue(key::freedvReport, on);
             updateFreedvLink();
         });
         connect(w, &FreeDvWindow::statusMessageSent, this, [this](const QString& t) {
-            QSettings().setValue("fdv/message", t);
+            QSettings().setValue(key::fdvMessage, t);
             freedv_.sendStatusMessage(t);
             statusBar()->showMessage(fdvReportingNow_ ? "FreeDV: message sent"
                                                       : "FreeDV: message saved — it goes out "

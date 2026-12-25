@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "util/Keys.h"
 #include "cw/WinKeyer.h"
 
 #include <QSerialPort>
@@ -35,7 +36,7 @@ WinKeyer::~WinKeyer() { close(); }
 // backend is the one needing a serial port and a pot calibration.
 bool WinKeyer::open() {
     QSettings s;
-    const QString dev = s.value("cw/port").toString();
+    const QString dev = s.value(key::cwPort).toString();
     if (dev.isEmpty()) {                   // unset = no keyer configured
         err_ = "no keyer port set (SDR ▸ Station setup…)";
         return false;
@@ -73,7 +74,7 @@ void WinKeyer::loadOwned() {
     // The mode register is one-way (it cannot be read back off the
     // keyer), so it is adopted only while the panel's explicit opt-in
     // is on — see setModeRegister.
-    modeReg_ = s.value("cw/wk/manageMode", false).toBool() ? opt("modeReg")
+    modeReg_ = s.value(key::cwWkManageMode, false).toBool() ? opt("modeReg")
                                                            : std::nullopt;
 }
 

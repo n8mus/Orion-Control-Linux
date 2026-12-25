@@ -13,6 +13,7 @@
 #include <QUdpSocket>
 
 #include "log/LogDb.h"
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 
 namespace ttc {
@@ -100,7 +101,7 @@ bool WsjtxListener::requestClose() {
 
 void WsjtxListener::start() {
     QSettings s;
-    myCall_ = s.value("station/callsign", "").toString().trimmed().toUpper();
+    myCall_ = s.value(key::stationCallsign, "").toString().trimmed().toUpper();
     // alive() runs off a clock: re-check it even when WSJT-X goes silent.
     auto* tick = new QTimer(this);
     tick->setInterval(2000);

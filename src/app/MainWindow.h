@@ -39,6 +39,7 @@ class QVBoxLayout;
 #include "net/WeatherClient.h"
 #include "app/Voacap.h"
 #include "net/RotorLink.h"
+#include "util/Keys.h"
 #include "util/CtyLookup.h"
 #include "util/LogbookIndex.h"
 #include "util/WatchList.h"
@@ -461,7 +462,7 @@ private:
     // Our own call (with or without /P etc.): never "heard" — the RSP2
     // decodes our own transmission (live-found: we reported hearing N8EM).
     static bool isOwnCall(const QString& c) {
-        const QString me = QSettings().value("station/callsign", "").toString().toUpper();
+        const QString me = QSettings().value(key::stationCallsign, "").toString().toUpper();
         const QString base = c.toUpper().section('/', 0, 0);
         return !me.isEmpty() && (base == me || c.toUpper() == me);
     }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "util/Keys.h"
 #include "radio/RipAudio.h"
 
 #include <QHostAddress>
@@ -114,7 +115,7 @@ void RipAudio::onDatagram() {
             // resamples. radio/ripSink pins the output (sink name; empty =
             // default). Falls back to pw-play if pacat is missing.
             const QString sink =
-                QSettings().value("radio/ripSink").toString().trimmed();
+                QSettings().value(key::radioRipSink).toString().trimmed();
             QStringList args{"--playback", "--raw", "--format=s16le",
                              "--rate=7013", "--channels=1"};
             if (!sink.isEmpty()) args << "--device=" + sink;

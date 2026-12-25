@@ -9,6 +9,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "util/Keys.h"
 #include "contest/ContestEngine.h"
 
 namespace ttc {
@@ -29,9 +30,9 @@ MultWindow::MultWindow(QWidget* parent) : QDialog(parent) {
     head_ = new QLabel(this);
     lay->addWidget(head_);
     neededOnly_ = new QCheckBox("Only what is still needed on the current band", this);
-    neededOnly_->setChecked(QSettings().value("contest/multsNeededOnly", false).toBool());
+    neededOnly_->setChecked(QSettings().value(key::contestMultsNeededOnly, false).toBool());
     connect(neededOnly_, &QCheckBox::toggled, this, [this](bool on) {
-        QSettings().setValue("contest/multsNeededOnly", on);
+        QSettings().setValue(key::contestMultsNeededOnly, on);
         rebuild();
     });
     lay->addWidget(neededOnly_);

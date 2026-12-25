@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui/PanadapterWidget.h"
+#include "util/Keys.h"
 #include "ui/PanGpuView.h"
 
 #include <QElapsedTimer>
@@ -491,7 +492,7 @@ const QImage& PanadapterWidget::backgroundImage(int w, int h) {
         || bgMinute_ != minute
         || bgDay_ != ds_.mapDay || bgNight_ != ds_.mapNight
         || bgSun_ != ds_.showSolar
-        || (isShip && QSettings().value("display/shipImagePath").toString()
+        || (isShip && QSettings().value(key::displayShipImagePath).toString()
                           != mapSrcKey_)) {      // re-pick applies live
         if (isMap) {
             // Pick + decode the basemap only when the source changes; the
@@ -502,7 +503,7 @@ const QImage& PanadapterWidget::backgroundImage(int w, int h) {
                 case 3: key = ":/earth_veg.jpg"; break;
                 case 4: key = ":/earth_night.jpg"; break;
                 default:
-                    key = QSettings().value("display/mapCustomPath").toString();
+                    key = QSettings().value(key::displayMapCustomPath).toString();
             }
             if (key != mapSrcKey_) {
                 mapSrc_ = QImage(key).convertToFormat(QImage::Format_RGB32);
@@ -515,7 +516,7 @@ const QImage& PanadapterWidget::backgroundImage(int w, int h) {
             // Same decode-once cache as the maps; a new picker choice
             // changes the key and reloads live.
             const QString key =
-                QSettings().value("display/shipImagePath").toString();
+                QSettings().value(key::displayShipImagePath).toString();
             if (key != mapSrcKey_) {
                 mapSrc_ = QImage(key).convertToFormat(QImage::Format_RGB32);
                 mapSrcKey_ = key;

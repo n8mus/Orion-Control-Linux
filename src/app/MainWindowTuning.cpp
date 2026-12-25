@@ -11,6 +11,7 @@
 #include "app/Bands.h"
 #include "cw/CwDecoder.h"
 #include "net/FldigiClient.h"
+#include "util/Keys.h"
 #include "ui/DigiWindow.h"
 
 #include <QAction>
@@ -121,7 +122,7 @@ void MainWindow::zeroBeat() {
     // refused the 150 Hz "correction" — stranded, when 20 Hz was the job.
     {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
-        const int target = QSettings().value("cw/pitchHz", 550).toInt();
+        const int target = QSettings().value(key::cwPitchHz, 550).toInt();
         if (lastPitchHz_ > 0.0 && now - lastPitchMs_ <= 1500
             && std::abs(lastPitchHz_ - target) <= PitchTrim::kMaxErrHz) {
             statusBar()->showMessage(
@@ -184,7 +185,7 @@ void MainWindow::zeroBeatPass() {
 // "I can see 400 then 650").
 void MainWindow::armPitchTrim() {
     if (rigMode_ != Mode::CWU && rigMode_ != Mode::CWL) return;
-    pitchTrim_.arm(QSettings().value("cw/pitchHz", 550).toInt(),
+    pitchTrim_.arm(QSettings().value(key::cwPitchHz, 550).toInt(),
                    QDateTime::currentMSecsSinceEpoch());
     zbExpectHz_ = centerHz_;
     // Heartbeat: the pitch stream only flows while the CW-window capture
@@ -223,7 +224,7 @@ void MainWindow::pitchTrimFeed(double hz) {
     case PitchTrim::Decision::Done:
         statusBar()->showMessage(
             QString("0-beat: note on %1 Hz")
-                .arg(QSettings().value("cw/pitchHz", 550).toInt()), 4000);
+                .arg(QSettings().value(key::cwPitchHz, 550).toInt()), 4000);
         break;
     case PitchTrim::Decision::Fail:
         if (qstrcmp(d.why, "no signal") == 0)

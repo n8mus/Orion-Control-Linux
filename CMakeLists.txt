@@ -113,6 +113,7 @@ add_executable(tentec-console
   src/net/WeatherClient.cpp     src/net/WeatherClient.h
   src/net/LightningWatch.cpp    src/net/LightningWatch.h
   src/util/StormMap.cpp         src/util/StormMap.h
+  src/util/Keys.h
   src/net/FldigiClient.cpp      src/net/FldigiClient.h
   src/net/RotorClient.cpp       src/net/RotorClient.h
   src/net/RotorServer.cpp       src/net/RotorServer.h

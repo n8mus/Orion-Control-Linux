@@ -17,6 +17,7 @@
 #include <QUdpSocket>
 #include <QUrl>
 
+#include "util/Keys.h"
 #include "log/LogDb.h"
 
 namespace ttc {
@@ -68,7 +69,7 @@ QslUploader::QslUploader(LogDb* db, QObject* parent)
 }
 
 void QslUploader::syncLotwQsls() {
-    const QString user = cfg("lotw/login"), pass = cfg("lotw/password");
+    const QString user = cfg(key::lotwLogin), pass = cfg(key::lotwPassword);
     if (user.isEmpty() || pass.isEmpty()) {
         emit serviceResult("lotw", false,
                            "QSL sync needs the LoTW login + password");
@@ -81,7 +82,7 @@ void QslUploader::syncLotwQsls() {
     // backstop, ignore the watermark and take the whole history once every
     // 30 days.
     const QDate lastFull = QDate::fromString(
-        QSettings().value("up/lotw/qslFull").toString(), "yyyy-MM-dd");
+        QSettings().value(key::upLotwQslFull).toString(), "yyyy-MM-dd");
     const bool full = !lastFull.isValid() || lastFull.daysTo(QDate::currentDate()) >= 30;
     const QString since =
         full ? QStringLiteral("1900-01-01")
@@ -110,11 +111,11 @@ void QslUploader::syncLotwQsls() {
         const auto recs = Adif::parseBytes(body);
         const int n = db_ ? db_->applyLotwConfirmations(recs) : 0;
         if (full)
-            QSettings().setValue("up/lotw/qslFull",
+            QSettings().setValue(key::upLotwQslFull,
                                  QDate::currentDate().toString("yyyy-MM-dd"));
         // Watermark a day back so a slow LoTW batch is never skipped.
         QSettings().setValue(
-            "up/lotw/qslSince",
+            key::upLotwQslSince,
             QDate::currentDate().addDays(-1).toString("yyyy-MM-dd"));
         emit serviceResult(
             "lotw", true,
@@ -236,18 +237,18 @@ void QslUploader::pushHttp(const Qso& q, const QString& svc, bool replace,
     QNetworkReply* rep = nullptr;
 
     if (svc == "eqsl") {
-        const QString user = cfg("eqsl/user"), pass = cfg("eqsl/password");
+        const QString user = cfg(key::eqslUser), pass = cfg(key::eqslPassword);
         if (user.isEmpty() || pass.isEmpty()) return;
         QByteArray qs = "ADIFData="
             + enc("<PROGRAMID:14>tentec-console <EOH>\r\n" + adif)
             + "&EQSL_USER=" + enc(user) + "&EQSL_PSWD=" + enc(pass);
-        const QString nick = cfg("eqsl/nickname");
+        const QString nick = cfg(key::eqslNickname);
         if (!nick.isEmpty()) qs += "&EQSL_QTH_NICKNAME=" + enc(nick);
         QUrl url("https://www.eQSL.cc/qslcard/importADIF.cfm");
         url.setQuery(QString::fromLatin1(qs), QUrl::StrictMode);
         rep = net_->get(QNetworkRequest(url));
     } else if (svc == "qrz") {
-        const QString key = cfg("qrz/key");
+        const QString key = cfg(key::qrzKey);
         if (key.isEmpty()) return;
         QNetworkRequest req(QUrl("https://logbook.qrz.com/api"));
         req.setHeader(QNetworkRequest::ContentTypeHeader,
@@ -257,7 +258,7 @@ void QslUploader::pushHttp(const Qso& q, const QString& svc, bool replace,
         if (replace) body += "&OPTION=REPLACE";
         rep = net_->post(req, body);
     } else if (svc == "hrdlog") {
-        const QString call = cfg("hrdlog/call"), code = cfg("hrdlog/code");
+        const QString call = cfg(key::hrdlogCall), code = cfg(key::hrdlogCode);
         if (call.isEmpty() || code.isEmpty()) return;
         QNetworkRequest req(QUrl("https://www.hrdlog.net/NewEntry.aspx"));
         req.setHeader(QNetworkRequest::ContentTypeHeader,
@@ -318,8 +319,8 @@ void QslUploader::pushHttp(const Qso& q, const QString& svc, bool replace,
 
 void QslUploader::runTqslBatch() {
     if (tqslRunning_ || !db_) return;
-    const QString station = cfg("lotw/station");
-    const QString tqsl = cfg("lotw/tqslPath", tqslDefault());
+    const QString station = cfg(key::lotwStation);
+    const QString tqsl = cfg(key::lotwTqslPath, tqslDefault());
     if (station.isEmpty()) return;
     const auto pend = db_->pendingUploads("lotw", 100);
     if (pend.isEmpty()) return;
@@ -340,7 +341,7 @@ void QslUploader::runTqslBatch() {
     f.close();
 
     QStringList args{"-a", "all", "-l", station};
-    const QString pw = cfg("lotw/tqslPassword");
+    const QString pw = cfg(key::lotwTqslPassword);
     if (!pw.isEmpty()) { args << "-p" << pw; }
     args << "-q" << "-x" << "-d" << "-u" << path;
 
@@ -389,7 +390,7 @@ void QslUploader::runTqslBatch() {
 void QslUploader::mirrorToLoggers(const Qso& q) {
     // N1MM+: a raw ADIF record as one UDP datagram (WSJT-X convention).
     if (on("n1mm")) {
-        const QString ip = cfg("n1mm/ip", "127.0.0.1");
+        const QString ip = cfg(key::n1mmIp, "127.0.0.1");
         const quint16 port =
             quint16(QSettings().value("up/n1mm/port", 2333).toUInt());
         QUdpSocket s;
@@ -397,7 +398,7 @@ void QslUploader::mirrorToLoggers(const Qso& q) {
     }
     // HRD Logbook: its TCP command console ("db add {F=\"v\" ...}").
     if (on("hrd")) {
-        const QString ip = cfg("hrd/ip", "127.0.0.1");
+        const QString ip = cfg(key::hrdIp, "127.0.0.1");
         const quint16 port =
             quint16(QSettings().value("up/hrd/port", 7826).toUInt());
         AdifRecord r = LogDb::toAdif(q);
@@ -430,7 +431,7 @@ void QslUploader::mirrorToLoggers(const Qso& q) {
 // ---- Setup-window tests ----------------------------------------------
 
 void QslUploader::testLotwDownload() {
-    const QString user = cfg("lotw/login"), pass = cfg("lotw/password");
+    const QString user = cfg(key::lotwLogin), pass = cfg(key::lotwPassword);
     if (user.isEmpty() || pass.isEmpty()) {
         emit serviceResult("lotw-dl", false, "enter LoTW login + password");
         return;
@@ -455,7 +456,7 @@ void QslUploader::testLotwDownload() {
 }
 
 void QslUploader::testTqsl() {
-    const QString tqsl = cfg("lotw/tqslPath", tqslDefault());
+    const QString tqsl = cfg(key::lotwTqslPath, tqslDefault());
     auto* p = new QProcess(this);
     connect(p, &QProcess::finished, this,
             [this, p](int code, QProcess::ExitStatus st) {
@@ -473,7 +474,7 @@ void QslUploader::testTqsl() {
                                    : err.left(120));
         else {
             QString d = err.left(80);
-            const QString pw = cfg("lotw/tqslPassword");
+            const QString pw = cfg(key::lotwTqslPassword);
             d += pw.isEmpty() ? " · no key password (correct for this"
                                 " station's certificates)"
                               : " · key password set";
@@ -491,7 +492,7 @@ void QslUploader::testTqsl() {
 }
 
 void QslUploader::testEqsl() {
-    const QString user = cfg("eqsl/user"), pass = cfg("eqsl/password");
+    const QString user = cfg(key::eqslUser), pass = cfg(key::eqslPassword);
     if (user.isEmpty() || pass.isEmpty()) {
         emit serviceResult("eqsl", false, "enter eQSL user + password");
         return;
@@ -516,7 +517,7 @@ void QslUploader::testEqsl() {
 }
 
 void QslUploader::testQrz() {
-    const QString key = cfg("qrz/key");
+    const QString key = cfg(key::qrzKey);
     if (key.isEmpty()) {
         emit serviceResult("qrz", false, "enter the logbook API key");
         return;
@@ -547,7 +548,7 @@ void QslUploader::testQrz() {
 void QslUploader::testHrdlogNet() {
     // hrdlog.net has no cheap auth probe that doesn't insert a QSO; the
     // honest test is field presence (the first real upload proves it).
-    const QString call = cfg("hrdlog/call"), code = cfg("hrdlog/code");
+    const QString call = cfg(key::hrdlogCall), code = cfg(key::hrdlogCode);
     if (call.isEmpty() || code.isEmpty())
         emit serviceResult("hrdlog", false, "enter callsign + upload code");
     else
