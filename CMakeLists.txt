@@ -76,7 +76,8 @@ add_executable(tentec-console
   src/ui/FilterBox.cpp          src/ui/FilterBox.h
   src/app/MainWindow.cpp        src/app/MainWindow.h
   src/app/MainWindowTuning.cpp  src/app/MainWindowOps.cpp
-  src/app/MainWindowTools.cpp   src/app/MainWindowRtty.cpp
+  src/app/MainWindowTools.cpp   src/app/MainWindowWeather.cpp
+  src/app/MainWindowRtty.cpp
   src/app/MainWindowInternal.h
   src/rtty/Ita2.cpp             src/rtty/Ita2.h
   src/rtty/RttyDemod.cpp        src/rtty/RttyDemod.h
@@ -109,6 +110,8 @@ add_executable(tentec-console
   src/log/Not1mmLog.cpp         src/log/Not1mmLog.h
   src/net/SolarClient.cpp       src/net/SolarClient.h
   src/net/WeatherClient.cpp     src/net/WeatherClient.h
+  src/net/LightningWatch.cpp    src/net/LightningWatch.h
+  src/util/StormMap.cpp         src/util/StormMap.h
   src/net/FldigiClient.cpp      src/net/FldigiClient.h
   src/net/RotorClient.cpp       src/net/RotorClient.h
   src/net/RotorServer.cpp       src/net/RotorServer.h
@@ -468,6 +471,24 @@ add_executable(wsjtxtest EXCLUDE_FROM_ALL
   src/util/LogbookIndex.cpp)
 target_include_directories(wsjtxtest PRIVATE src)
 target_link_libraries(wsjtxtest PRIVATE Qt6::Core Qt6::Network Qt6::Sql)
+
+# Lightning watch: distance / all-clear rules, the satellite file reader.
+# HDF5 is optional: without it the weather line simply never warns.
+find_package(HDF5 COMPONENTS C)
+add_executable(lightningtest EXCLUDE_FROM_ALL
+  tests/lightningtest.cpp src/net/LightningWatch.cpp src/net/LightningWatch.h)
+target_include_directories(lightningtest PRIVATE src)
+target_link_libraries(lightningtest PRIVATE Qt6::Core Qt6::Network)
+if(HDF5_FOUND)
+  message(STATUS "Lightning watch: HDF5 ${HDF5_VERSION} found")
+  foreach(t tentec-console lightningtest)
+    target_compile_definitions(${t} PRIVATE HAVE_HDF5)
+    target_include_directories(${t} PRIVATE ${HDF5_C_INCLUDE_DIRS})
+    target_link_libraries(${t} PRIVATE ${HDF5_C_LIBRARIES})
+  endforeach()
+else()
+  message(STATUS "Lightning watch: no HDF5, building without")
+endif()
 
 # rigctld server vs Pat's (Winlink) client sequence, no radio attached.
 add_executable(rigctldtest EXCLUDE_FROM_ALL

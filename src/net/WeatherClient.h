@@ -24,12 +24,18 @@ public:
     void start();                       // also call after Setup is saved
     WeatherData data() const { return d_; }
     QString source() const { return src_; }
-    // "☁ 41°F  W 12 G22 mph" per station/units; empty until a reading.
-    QString text() const;
+    // "☁ 41°F" per weather/tempUnit, "W 12 G22 mph" per station/units; both
+    // empty until a reading.
+    QString tempText() const;
+    QString windText() const;
+    static void toggleTempUnit();       // °F <-> °C, remembered
+    static bool miles();                // station/units: miles, or kilometers
     static QString icon(int wmoCode);
 
 signals:
     void updated();
+    void located(double lat, double lon);
+    void unlocated();                   // no usable ZIP or grid
 
 private:
     void poll();

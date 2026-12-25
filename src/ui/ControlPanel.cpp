@@ -420,6 +420,10 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     clockLay->addWidget(clockLoc_);
     clockWx_ = new ClockText(clock_);
     clockWx_->hide();                       // until a reading arrives
+    clockWx_->onClick([this](int i) {
+        if (i < clockTempLen_) emit temperatureClicked();
+        else emit weatherClicked();
+    });
     clockLay->addWidget(clockWx_);
     setClockLarge(false);
     lay->addWidget(clock_);
@@ -432,7 +436,8 @@ constexpr int kClockUtcPx = 20, kClockLocPx = 14, kClockWxPx = 14;   // top-deck
 void ControlPanel::setClockLarge(bool large) {
     clockUtc_->setLook(QColor(0xff, 0xd2, 0x3c), large ? kClockUtcPx : 13);
     clockLoc_->setLook(QColor(0x8f, 0xa3, 0xb8), large ? kClockLocPx : 12);
-    clockWx_->setLook(QColor(0x7f, 0xb8, 0xff), large ? kClockWxPx : 12);
+    clockWxPx_ = large ? kClockWxPx : 12;
+    clockWx_->setLook(clockWxColor_, clockWxPx_);
 }
 
 // Computed, not measured by restyling the lines: a restyle posts another
@@ -463,7 +468,14 @@ void ControlPanel::setClockVisible(bool on) {
     clockWx_->setVisible(on && !clockWx_->isEmpty());
 }
 
-void ControlPanel::setWeather(const QString& text, const QString& tip) {
+void ControlPanel::setWeather(const QString& temp, const QString& rest, const QColor& color,
+                              const QString& tip) {
+    const QString text = temp.isEmpty() || rest.isEmpty() ? temp + rest : temp + "  " + rest;
+    clockTempLen_ = temp.size();
+    if (color != clockWxColor_) {
+        clockWxColor_ = color;
+        clockWx_->setLook(color, clockWxPx_);
+    }
     clockWx_->setText(text);
     clockWx_->setToolTip(tip);
     clockWx_->setVisible(!text.isEmpty() && !clockLoc_->isHidden());

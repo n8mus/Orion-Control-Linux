@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include <QColor>
 #include <QWidget>
 #include "radio/RadioController.h"
 
@@ -33,6 +34,8 @@ public:
     explicit ControlPanel(QWidget* parent = nullptr);
 
 signals:
+    void temperatureClicked();            // on the clock's weather line
+    void weatherClicked();                // the rest of that line
     void bandSelected(int bandIdx);       // index into kBands (app/Bands.h)
     void modeSelected(Mode m);
     void samToggled(bool on);             // pseudo-sync-AM (ECSS) pseudo-mode
@@ -93,7 +96,9 @@ public slots:
     void setReducedCatSet(bool reduced);
     void showClock(const QString& utc, const QString& local);  // bottom clock
     void setClockVisible(bool on);        // DISPLAY "Clock" checkbox
-    void setWeather(const QString& text, const QString& tip);  // clock's 3rd line
+    // The clock's 3rd line: temperature, then wind or the lightning warning.
+    void setWeather(const QString& temp, const QString& rest, const QColor& color,
+                    const QString& tip);
 
 private:
     QWidget* makeDspRow(const QString& name, QSlider*& slider, QLabel*& value);
@@ -138,6 +143,9 @@ private:
     int pendAgcThr_ = -1, pendAgcHang_ = -1, pendAgcDecay_ = -1;
     QWidget* clock_ = nullptr;
     ClockText* clockWx_ = nullptr;
+    QColor clockWxColor_{0x7f, 0xb8, 0xff};
+    int clockWxPx_ = 12;
+    int clockTempLen_ = 0;                // characters of it that are temperature
     ClockText* clockUtc_ = nullptr;
     ClockText* clockLoc_ = nullptr;
     QWidget* groups_[kGroupCount] = {};

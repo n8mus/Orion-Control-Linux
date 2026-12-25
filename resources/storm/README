@@ -1,0 +1,3 @@
+storm.html    the storm map page (src/util/StormMap.cpp fills in the @@ fields)
+states.json   US state and Canadian province outlines as flat lon,lat lists,
+              cut from Natural Earth 1:50m admin-1 (public domain)

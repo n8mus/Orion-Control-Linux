@@ -10,5 +10,7 @@
     <file>globe/globe.gl.min.js</file>
     <file>globe/countries.json</file>
     <file>globe/earth-blue-marble.jpg</file>
+    <file>storm/storm.html</file>
+    <file>storm/states.json</file>
   </qresource>
 </RCC>

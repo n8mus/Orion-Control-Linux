@@ -62,6 +62,7 @@ void WeatherClient::poll() {
     double lat = 0, lon = 0;
     if (!CtyLookup::gridToLatLon(s.value("station/grid").toString(), lat, lon)) {
         d_ = WeatherData();                       // nothing to look up
+        emit unlocated();
         emit updated();
         return;
     }
@@ -70,6 +71,7 @@ void WeatherClient::poll() {
 }
 
 void WeatherClient::fetchWeather(double lat, double lon) {
+    emit located(lat, lon);
     const quint64 gen = gen_;
     QUrl u("https://api.open-meteo.com/v1/forecast");
     QUrlQuery q;
@@ -108,19 +110,35 @@ QString WeatherClient::icon(int c) {
     return QString::fromUtf8("🌧");
 }
 
-QString WeatherClient::text() const {
-    if (!d_.valid()) return QString();
+bool WeatherClient::miles() {
     const QString up = QSettings().value("station/units", "auto").toString();
-    const bool imp = up == "mi"
+    return up == "mi"
         || (up == "auto" && QLocale().measurementSystem() != QLocale::MetricSystem);
+}
+
+static bool fahrenheit() {
+    const QString u = QSettings().value("weather/tempUnit").toString();
+    return u.isEmpty() ? WeatherClient::miles() : u == "F";
+}
+
+void WeatherClient::toggleTempUnit() {
+    QSettings().setValue("weather/tempUnit", fahrenheit() ? "C" : "F");
+}
+
+QString WeatherClient::tempText() const {
+    if (!d_.valid()) return QString();
+    const bool f = fahrenheit();
+    return QString::fromUtf8("%1 %2°%3").arg(icon(d_.code))
+        .arg(qRound(f ? d_.tempC * 9 / 5 + 32 : d_.tempC)).arg(f ? "F" : "C");
+}
+
+QString WeatherClient::windText() const {
+    if (!d_.valid()) return QString();
     static const char* pts[] = {"N","NE","E","SE","S","SW","W","NW"};
-    const QString dir = pts[((d_.windDeg + 22) % 360) / 45];
-    const double t = imp ? d_.tempC * 9 / 5 + 32 : d_.tempC;
+    const bool imp = miles();
     const double f = imp ? 0.621371 : 1.0;
     const int w = qRound(d_.windKmh * f), g = qRound(d_.gustKmh * f);
-    QString s = QString::fromUtf8("%1 %2°%3  %4 %5")
-                    .arg(icon(d_.code)).arg(qRound(t)).arg(imp ? "F" : "C")
-                    .arg(dir).arg(w);
+    QString s = QString("%1 %2").arg(pts[((d_.windDeg + 22) % 360) / 45]).arg(w);
     if (g > w + 2) s += QString(" G%1").arg(g);
     return s + (imp ? " mph" : " km/h");
 }

@@ -20,7 +20,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             cmake g++ make qt6-base-dev qt6-serialport-dev qt6-websockets-dev libqt6sql6-sqlite \
             libgl1-mesa-dev autoconf automake libtool curl fonts-dejavu-core \
-            libfftw3-dev patch
+            libfftw3-dev libhdf5-dev patch
 
       # RNNoise v0.2 (the desk build's version), pinned and cached: the
       # model download in autogen.sh hits media.xiph.org, which once hung

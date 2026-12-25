@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include <optional>
 #include <QSettings>
 #include <memory>
 #include <QMainWindow>
@@ -34,6 +35,7 @@ class QVBoxLayout;
 #include "net/PskReporter.h"
 #include "net/PotaClient.h"
 #include "net/SolarClient.h"
+#include "net/LightningWatch.h"
 #include "net/WeatherClient.h"
 #include "app/Voacap.h"
 #include "net/RotorLink.h"
@@ -305,6 +307,8 @@ private:
     Not1mmLog        not1mm_;                      // Not1MM's contest dupes (read-only)
     bool             not1mmShownActive_ = false;   // status-bar edge only
     WeatherClient    weather_;                     // clock's weather line
+    LightningWatch   lightning_;                   // its lightning warning
+    std::optional<QPointF> stationPos_;            // lon, lat from ZIP or grid
     SolarClient      solarClient_;                 // NOAA space-weather poller
     // VOACAP overlay driver: recomputed on solar data, band crossings and
     // a slow timer; keyed so identical inputs never rerun the engine.
@@ -442,6 +446,8 @@ private:
     PskReporter psk_;
     QAction* fdvSpotsAct_ = nullptr;
     bool fdvReportingNow_ = false;
+    void setupWeatherUi();                          // MainWindowWeather.cpp
+    void showWeatherLine();
     void updateFreedvLink();
     // FreeDV mode (MODE panel → FreeDV): one switch for RADE receive +
     // transmit + the FreeDV window, everything restored when it ends.

@@ -98,6 +98,7 @@ senders and weak-signal cases are the hard set.
 | `raderxtest` | FreeDV RADE receive (`RadeRx`) on rade_c's own 5½-min off-air recording: sync (97%), speech, end-of-over callsigns (4, last VK5KVA), noise never syncs; ~6% of a core | — |
 | `containertest` | Panel-layout boxes (`src/ui/containers`, ported from AetherSDR, GPL-3): float/dock back into the same layout slot + stretch, × hides, pin = always on top, geometry/pin/state restored by a fresh manager; offscreen, temp config | — |
 | `tunetest` | tuner/amp settings table behind the amber TUNER box (238C + Titan III, per antenna/band, `tuning.json`): nearest-point lookup, same-kHz overwrite, knob clamping, file round trip | — |
+| `lightningtest` | lightning watch offline: 60 / 30 mi levels, ages, 30-min all-clear, silent feed, GOES file names, the HDF5 reader; `--live <secs> <lat> <lon>` runs the real feed (aim it at a storm) | — |
 | `lptest` | LP-100A wattmeter frame decode (pure parser, no hardware) | — |
 | `pmtest` | PowerMaster wattmeter frame decode + CRC (pure parser, no hardware) | — |
 | `smithtest` | renders a stored antenna+band sweep to PNG for eyeballing (`QT_QPA_PLATFORM=offscreen ./smithtest <swr.json> <band> <out.png> [ant]`, ant defaults to unlabeled; also loads a pre-antenna file) | — |
@@ -315,6 +316,18 @@ QRN spike gate, measured on a live lightning night's own capture.
   menu readout stays 24 rows (busy ones first, "N of M busy"). A full
   64-channel bank measured 11 % of real time — top's ~35 % per skimmer
   thread is OpenMP spin-wait, not work.
+- **Lightning watch** (2026-12-25, `net/LightningWatch` + `util/StormMap` +
+  `app/MainWindowWeather.cpp`): the clock's weather line warns, amber inside
+  60 mi and red inside 30, all-clear after 30 quiet minutes. Source: NOAA's
+  GOES lightning mapper on AWS (GLM-L2-LCFA, HDF5, a file per 20 s; one a
+  minute while no storm is within 400 km, ~230 KB each). The files cover the
+  hemisphere, so the position is never sent. It reads GROUPS, not flash
+  centers (a center can be 50 mi from the near edge). The warning replaces
+  the wind so the line never grows; `⚡?` = the feed went silent. Runs only
+  while the clock is shown. Clicks: temperature = °F/°C (`weather/tempUnit`),
+  the rest = the storm map in the browser (nowCOAST radar + ground lightning,
+  our strikes via `strikes.js`). `TTC_LTGSIM=<mi>,<deg>[,<age s>]` fakes one
+  strike. HDF5 is optional at build time; without it no warnings.
 - **0-beat tune bar** (2026-12-14, `ui/TuningBar` + `ui/TuningModel` + `dsp/TuningEstimator`, ported from AetherSDR #1494 via the Orion fork): visual only, never tunes. Reads the SignaLink audio through `AudioCwSource::setTuneTap` (its own tap, apart from RTTY's raw tap); a 500 ms timer in `ensureTuneModel()` feeds mode / `cw/pitchHz` / `rigBwHz_` / TX. CW: one scale, search + noise inside pitch +/- min(150, bw/2). RTTY (`setRtty`): two tones named by RF, centred only when both are. Bars sit left of the WPM/Hz readout in the CW deck, contest deck and CW window, and beside the mark/space meter in the RTTY deck.
 - **RTTY skimmer** (SKIM ▾ → Skim RTTY, `skim/rtty`, OFF by default,
   `src/rtty/RttySkimmer`, 2026-11-13): independent of the CW bank and of

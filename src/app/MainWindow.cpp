@@ -664,6 +664,7 @@ MainWindow::MainWindow(QWidget* parent)
         freqDisp_->setLargeDigits(d.bigVfo);
         freqDispB_->setLargeDigits(d.bigVfo);
         panel_->setClockVisible(d.showClock);
+        lightning_.setEnabled(d.showClock);
         // The "Solar data panel" toggle governs the solar DISPLAY (corner
         // panel + map sun marker) — but the NOAA poller feeds VOACAP's SSN
         // too, so it runs when EITHER consumer wants it. solar=false with
@@ -672,13 +673,7 @@ MainWindow::MainWindow(QWidget* parent)
         solarClient_.setEnabled(d.showSolar || d.showVoacap);
         voacapEnabled_ = d.showVoacap;
     }
-    connect(&weather_, &WeatherClient::updated, this, [this] {
-        const auto d = weather_.data();
-        panel_->setWeather(weather_.text(),
-            d.valid() ? QString("Open-Meteo · %1 · %2").arg(weather_.source(), d.when)
-                      : QString());
-    });
-    weather_.start();
+    setupWeatherUi();
     connect(&solarClient_, &SolarClient::updated, this, [this] {
         const SolarData sd = solarClient_.data();
         pan_->setSolarInfo(sd.sfi, sd.aIdx, sd.kIdx, sd.ssn, sd.xray);
@@ -702,6 +697,7 @@ MainWindow::MainWindow(QWidget* parent)
                 freqDisp_->setLargeDigits(d.bigVfo);
                 freqDispB_->setLargeDigits(d.bigVfo);
                 panel_->setClockVisible(d.showClock);
+                lightning_.setEnabled(d.showClock);
                 voacapEnabled_ = d.showVoacap;
                 solarClient_.setEnabled(d.showSolar || d.showVoacap);
                 layout_->setSideBoxVisible("solar", d.showSolar);

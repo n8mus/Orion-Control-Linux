@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storm map</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0a0e14; color: #c4d2e2;
+  font: 14px system-ui, sans-serif; overflow: hidden; }
+canvas { position: absolute; inset: 0; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.box { position: absolute; background: #101822e6; border: 1px solid #2a3a4e;
+  border-radius: 6px; padding: 8px 12px; }
+#top { top: 12px; left: 12px; }
+#state { font-size: 18px; font-weight: 600; }
+#note { margin-top: 4px; color: #8fa3b8; }
+#side { top: 12px; right: 12px; line-height: 1.8; }
+#side label { display: block; }
+#side i { display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin: 0 6px 0 2px; }
+#side button { width: 100%; margin-top: 6px; padding: 5px; color: #c4d2e2; background: #1b2838;
+  border: 1px solid #35506e; border-radius: 4px; }
+#foot { bottom: 12px; left: 12px; color: #8fa3b8; }
+a { color: #7fb8ff; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="top" class="box"><div id="state">Loading…</div><div id="note"></div></div>
+<div id="side" class="box">
+  <label><input type="checkbox" id="radar" checked> Radar</label>
+  <label><input type="checkbox" id="ground" checked> Ground network, 15 min</label>
+  <div><i style="background:#fff36b"></i>under 5 min</div>
+  <div><i style="background:#ff9d3c"></i>5 to 15 min</div>
+  <div><i style="background:#d9434e"></i>15 to 30 min</div>
+  <button id="home">Center on station</button>
+</div>
+<div id="foot" class="box">NOAA radar and lightning. Not a safety device: disconnect antennas early.
+  <a href="https://radar.weather.gov/">weather.gov radar</a></div>
+<script>
+const LAT = @@LAT@@, LON = @@LON@@, MILES = @@MILES@@, STATES = @@STATES@@;
+const UNIT = MILES ? 1.609344 : 1, NAME = MILES ? 'mi' : 'km';
+const RINGS = MILES ? [[10, '#ff5c5c'], [30, '#ff5c5c'], [60, '#ffb84d']]
+                    : [[15, '#ff5c5c'], [48, '#ff5c5c'], [97, '#ffb84d']];
+const WMS = 'https://nowcoast.noaa.gov/geoserver/observations/';
+const $ = id => document.getElementById(id);
+const canvas = $('map'), ctx = canvas.getContext('2d');
+
+let view, data = {feed: 0, strikes: []}, timer = 0;
+const layers = {
+  radar:  {path: 'weather_radar', name: 'conus_base_reflectivity_mosaic', alpha: 0.75},
+  ground: {path: 'lightning_detection', name: 'ldn_lightning_strike_density', alpha: 0.6},
+};
+
+// Degrees to pixels: flat, true to scale at the station's latitude.
+const squeeze = Math.cos(LAT * Math.PI / 180);
+const X = lon => innerWidth / 2 + (lon - view.lon) * squeeze * view.scale;
+const Y = lat => innerHeight / 2 - (lat - view.lat) * view.scale;
+const lonAt = x => view.lon + (x - innerWidth / 2) / squeeze / view.scale;
+const latAt = y => view.lat - (y - innerHeight / 2) / view.scale;
+
+function home() {
+  view = {lat: LAT, lon: LON, scale: Math.max(innerHeight / 9, innerWidth / 18)};
+  moved();
+}
+
+function load(l) {
+  const box = [lonAt(0), latAt(innerHeight), lonAt(innerWidth), latAt(0)];
+  const img = new Image(), turn = l.turn = (l.turn || 0) + 1;
+  img.onload = () => { if (turn === l.turn) { Object.assign(l, {img, box, failed: false}); draw(); } };
+  img.onerror = () => { if (turn === l.turn) { l.failed = true; draw(); } };
+  img.src = `${WMS}${l.path}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${l.name}`
+    + `&styles=&crs=CRS:84&bbox=${box.map(v => v.toFixed(3))}&width=${innerWidth}`
+    + `&height=${innerHeight}&format=image/png&transparent=true&t=${Date.now()}`;
+}
+const loadAll = () => Object.values(layers).forEach(load);
+function moved() { draw(); clearTimeout(timer); timer = setTimeout(loadAll, 400); }
+
+function outline(fill) {
+  ctx.beginPath();
+  for (const r of STATES) {
+    for (let i = 0; i < r.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](X(r[i]), Y(r[i + 1]));
+    ctx.closePath();
+  }
+  if (fill) { ctx.fillStyle = '#1a222e'; ctx.fill(); }
+  else { ctx.strokeStyle = '#6e829b'; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function draw() {
+  const now = Date.now() / 1000;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.fillStyle = '#0a0e14';
+  ctx.fillRect(0, 0, innerWidth, innerHeight);
+  outline(true);
+  for (const [id, l] of Object.entries(layers)) {
+    if (!l.img || !$(id).checked) continue;
+    const [w, s, e, n] = l.box;
+    ctx.globalAlpha = l.alpha;
+    ctx.drawImage(l.img, X(w), Y(n), X(e) - X(w), Y(s) - Y(n));
+    ctx.globalAlpha = 1;
+  }
+  outline(false);
+
+  ctx.font = '13px system-ui, sans-serif';
+  for (const [r, color] of RINGS) {
+    const px = r * UNIT / 111.19 * view.scale;
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X(LON), Y(LAT), px, 0, 7); ctx.stroke();
+    ctx.fillText(`${r} ${NAME}`, X(LON) + 4, Y(LAT) - px - 5);
+  }
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(X(LON), Y(LAT), 4, 0, 7); ctx.fill();
+
+  const recent = data.strikes.filter(s => now - s[2] < 1800).sort((a, b) => a[2] - b[2]);
+  for (const [lat, lon, t] of recent) {
+    const age = (now - t) / 60;
+    ctx.fillStyle = age < 5 ? '#fff36b' : age < 15 ? '#ff9d3c' : '#d9434e';
+    ctx.beginPath(); ctx.arc(X(lon), Y(lat), 3, 0, 7); ctx.fill();
+  }
+
+  const live = now - data.feed < 300;
+  $('state').textContent = !live ? 'Lightning feed stopped'
+    : recent.length ? 'Lightning on the map' : 'No lightning on the map';
+  $('state').style.color = !live ? '#8fa3b8' : recent.length ? '#ffb84d' : '#5dd08a';
+  const notes = [];
+  if (!live) notes.push('Dots need the console running with its clock shown.');
+  if (layers.radar.failed) notes.push('Radar did not load.');
+  if (layers.ground.failed) notes.push('Ground network did not load.');
+  if (live && !notes.length) notes.push(`Satellite read ${new Date(data.feed * 1000).toLocaleTimeString()}`);
+  $('note').textContent = notes.join(' ');
+}
+
+function storm(d) { data = d; draw(); }          // called by strikes.js
+function readStrikes() {
+  const s = document.createElement('script');
+  s.src = 'strikes.js?' + Date.now();
+  s.onload = s.onerror = () => s.remove();
+  document.head.append(s);
+  draw();
+}
+
+function resize() {
+  canvas.width = innerWidth * devicePixelRatio;
+  canvas.height = innerHeight * devicePixelRatio;
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
+  if (view) moved(); else home();
+}
+canvas.onpointerdown = e => canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove = e => {
+  if (!e.buttons) return;
+  view.lon -= e.movementX / squeeze / view.scale;
+  view.lat += e.movementY / view.scale;
+  moved();
+};
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const lon = lonAt(e.clientX), lat = latAt(e.clientY);
+  view.scale = Math.min(1500, Math.max(12, view.scale * Math.exp(-e.deltaY * 0.0015)));
+  view.lon += lon - lonAt(e.clientX);
+  view.lat += lat - latAt(e.clientY);
+  moved();
+}, {passive: false});
+$('home').onclick = home;
+for (const id of Object.keys(layers)) $(id).onchange = draw;
+addEventListener('resize', resize);
+resize();
+readStrikes();
+setInterval(readStrikes, 20000);
+setInterval(loadAll, 240000);
+</script>
+</body>
+</html>
