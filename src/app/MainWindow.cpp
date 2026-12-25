@@ -122,7 +122,8 @@ static QString shipName() {
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), radio_(makeRadio(this)), rigctld_(radio_) {
-    setWindowTitle(shipName());
+    // No release tag in the source tree = the name alone.
+    setWindowTitle((shipName() + QStringLiteral(" " TTC_RELEASE)).trimmed());
     const QString stationCall = QSettings().value(key::stationCallsign, "").toString();
 
     // The order matters: later sections use widgets the earlier ones made.

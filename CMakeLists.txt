@@ -219,7 +219,18 @@ execute_process(COMMAND git describe --tags --always
 if(NOT TTC_GIT_VERSION)
   set(TTC_GIT_VERSION ${PROJECT_VERSION})
 endif()
-target_compile_definitions(tentec-console PRIVATE TTC_VERSION="${TTC_GIT_VERSION}")
+# The title bar shows the release number alone (v0.1.10), without the
+# commits-since suffix a desk build carries.
+execute_process(COMMAND git describe --tags --abbrev=0
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE TTC_GIT_RELEASE
+  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+# A new or moved tag re-runs configure, or both would go stale.
+if(EXISTS ${CMAKE_SOURCE_DIR}/.git/refs/tags)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    ${CMAKE_SOURCE_DIR}/.git/refs/tags)
+endif()
+target_compile_definitions(tentec-console PRIVATE TTC_VERSION="${TTC_GIT_VERSION}"
+  TTC_RELEASE="${TTC_GIT_RELEASE}")
 # GPU panadapter (PanGpuView): QRhiWidget is Qt 6.7+, QRhi needs the
 # semi-public Qt GUI headers (Qt6::GuiPrivate), and its shaders are compiled
 # to .qsb at build time (Qt ShaderTools). GLSL 330 — texelFetch and integer

@@ -23,6 +23,38 @@ unchanged** — one serial port, no flrig.
 > everything. The Omni VII personality exists in the code but is currently
 > untested — stay on the Orion for now.
 
+## What's new in v0.1.10
+
+The title bar shows which version you are running.
+
+**December 2026**
+- **Clock and weather** sit large in the top strip, right of VFO B. Click
+  the temperature to switch between °F and °C.
+- **Lightning warning** in the weather line, from NOAA's GOES lightning
+  mapper: amber inside 60 miles, red inside 30, all clear after 30 quiet
+  minutes. Click the line for the storm map in your browser. Your location
+  is never sent to the lightning feed.
+- **WSJT-X points the compass rose**: pick a station there and the rose
+  shows its bearing. Press **TURN** on the rose to send the rotor; nothing
+  turns by itself unless you ask for that in ROT ▾.
+- **FT8 is a switch**: on brings up WSJT-X and GridTracker2, off closes
+  them. Off now waits while GridTracker2 is installing an update, so its
+  password box stays up.
+- **FILTER box** in the sidebar: one-click filter widths for each mode, and
+  CENTER to zero the passband tuning.
+- **0-beat tune bar** for CW and RTTY, in the CW, contest and RTTY decks.
+- **MAIN | SUB** in the RECEIVE box points the receive controls at either
+  Orion receiver.
+- **Online logs**: a Sync button for each service with the count waiting.
+  Club Log is by hand: write the ADIF file, then mark it sent.
+
+**November 2026**
+- **RTTY modem, RTTY skimmer and RTTY contests**, with WAE QTCs both ways.
+- **CW deck** for everyday CW contacts, and a choice of 24 to 64 CW skimmer
+  channels.
+- **Contest deck**: dark windows, a country column in the spot table, and
+  zero-point stations shown in gray.
+
 ## Install on Linux (easiest — one line)
 
 New to Linux? This script does everything for you: installs the libraries,
@@ -70,7 +102,8 @@ yourself if you want the panadapter.
 - Optional, each unlocking a feature: **WinKeyer USB** (CW keying, memories,
   type-ahead), a **USB audio codec / SignaLink** carrying the radio's RX
   audio (CW decode through the radio's own filters + the pitch meter),
-  a **rotctld-compatible rotor**, and **cqrlog** (one-click QSO logging via
+  a **Hy-Gain DCU-3 rotor** (driven directly over serial) or any rotor
+  `rotctld` supports, and **cqrlog** (one-click QSO logging via
   the console's UDP bridge).
 
 **Software (Linux; developed on Arch)**
@@ -80,7 +113,8 @@ yourself if you want the panadapter.
   [sdrplay.com/downloads](https://www.sdrplay.com/downloads/) — proprietary,
   installed by you, never bundled here. The `sdrplay_apiService` must be
   running (their installer sets that up).
-- Optional: `hamlib` (rotctld for the rotor); PipeWire/PulseAudio utilities
+- Optional: `hamlib` (`rotctld`, only for a rotor other than the DCU-3);
+  PipeWire/PulseAudio utilities
   (`pactl`, `pw-record` — present on any modern desktop) for the audio
   features.
 - The VOACAP propagation overlay: **bundled in the AppImage** (VOACAP's
@@ -103,14 +137,14 @@ SerialPort, Sql, WebSockets), CMake 3.16+, a C++20 compiler and
 **rnnoise**. Everything else is optional and auto-detected: FFTW3 turns
 on the WDSP receive-audio chain (and with it FreeDV RADE, which needs
 autotools to build Opus), Qt ShaderTools + private headers turn on the GPU
-panadapter, whisper.cpp turns on Copy Assist, and the SDRplay API turns on
-the panadapter itself.
+panadapter, whisper.cpp turns on Copy Assist, HDF5 turns on the lightning
+warning, and the SDRplay API turns on the panadapter itself.
 
 | distro | packages |
 |---|---|
-| Ubuntu 24.04+ / Debian 13+ / Mint 22+ | `git cmake g++ make pkg-config qt6-base-dev qt6-serialport-dev qt6-websockets-dev libqt6sql6-sqlite libgl1-mesa-dev libfftw3-dev autoconf automake libtool curl patch` plus optional `qt6-shadertools-dev qt6-base-private-dev`. **rnnoise is not packaged** there: `git clone https://gitlab.xiph.org/xiph/rnnoise && cd rnnoise && ./autogen.sh && ./configure && make && sudo make install && sudo ldconfig` |
-| Arch | `git cmake gcc make pkgconf qt6-base qt6-serialport qt6-websockets qt6-shadertools rnnoise fftw autoconf automake libtool curl patch` |
-| Fedora 39+ | `git cmake gcc-c++ make pkgconf qt6-qtbase-devel qt6-qtserialport-devel qt6-qtwebsockets-devel qt6-qtshadertools-devel qt6-qtbase-private-devel rnnoise-devel fftw-devel autoconf automake libtool curl patch` |
+| Ubuntu 24.04+ / Debian 13+ / Mint 22+ | `git cmake g++ make pkg-config qt6-base-dev qt6-serialport-dev qt6-websockets-dev libqt6sql6-sqlite libgl1-mesa-dev libfftw3-dev libhdf5-dev autoconf automake libtool curl patch` plus optional `qt6-shadertools-dev qt6-base-private-dev`. **rnnoise is not packaged** there: `git clone https://gitlab.xiph.org/xiph/rnnoise && cd rnnoise && ./autogen.sh && ./configure && make && sudo make install && sudo ldconfig` |
+| Arch | `git cmake gcc make pkgconf qt6-base qt6-serialport qt6-websockets qt6-shadertools rnnoise fftw hdf5 autoconf automake libtool curl patch` |
+| Fedora 39+ | `git cmake gcc-c++ make pkgconf qt6-qtbase-devel qt6-qtserialport-devel qt6-qtwebsockets-devel qt6-qtshadertools-devel qt6-qtbase-private-devel rnnoise-devel fftw-devel hdf5-devel autoconf automake libtool curl patch` |
 
 Then:
 
@@ -167,9 +201,10 @@ PCIe serial card here renumbered four ports and aimed a rotor daemon at a
 transceiver). Native PCIe/COM ports get no stable name from the kernel, so
 a udev rule is the only way to pin one; write it and the console will
 offer it. Nothing is preconfigured — an empty field means that feature is
-off. The **rotor is the exception**: the console never opens that port
-itself, it talks to `rotctld` (default `127.0.0.1:4533`), so the rotor's
-device is configured in `rotctld`, not here.
+off. The console drives a **DCU-3 rotor** on its serial port itself and
+serves the rotctld protocol on port 4533, so cqrlog and Not1MM can share
+it. For any other rotor, pick the `rotctld` daemon in Station setup; the
+rotor's serial port is then configured in `rotctld`, not here.
 
 Then:
 - **rigctld emulation is on TCP 4532.** Point WSJT-X / cqrlog / GridTracker
@@ -183,7 +218,8 @@ Then:
 
 ## Reporting problems
 
-Run from a terminal and include everything it printed. If it crashed,
+Give the version from the title bar. Run from a terminal and include
+everything it printed. If it crashed,
 `coredumpctl list` should show it — `coredumpctl info` output is gold.
 Say what band, what mode, what you clicked, and whether the radio, the
 SDR, or both were connected. Screenshots welcome.

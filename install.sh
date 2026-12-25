@@ -73,12 +73,12 @@ if [ "$BUILD_DEPS" = 1 ]; then
             sudo apt-get install -y --no-install-recommends \
               git cmake g++ make pkg-config qt6-base-dev qt6-serialport-dev \
               qt6-websockets-dev libqt6sql6-sqlite libgl1-mesa-dev \
-              libfftw3-dev autoconf automake libtool curl patch \
+              libfftw3-dev libhdf5-dev autoconf automake libtool curl patch \
               qt6-shadertools-dev qt6-base-private-dev 2>/dev/null || \
             sudo apt-get install -y --no-install-recommends \
               git cmake g++ make pkg-config qt6-base-dev qt6-serialport-dev \
               qt6-websockets-dev libqt6sql6-sqlite libgl1-mesa-dev \
-              libfftw3-dev autoconf automake libtool curl patch
+              libfftw3-dev libhdf5-dev autoconf automake libtool curl patch
             # Debian/Ubuntu ship no rnnoise package: build Xiph's release.
             if ! ldconfig -p | grep -q librnnoise; then
               say "Building rnnoise from source (Debian/Ubuntu don't package it)..."
@@ -92,15 +92,15 @@ if [ "$BUILD_DEPS" = 1 ]; then
             fi ;;
     pacman) sudo pacman -Sy --needed --noconfirm \
               git cmake gcc make pkgconf qt6-base qt6-serialport qt6-websockets \
-              qt6-shadertools rnnoise fftw autoconf automake libtool curl patch ;;
+              qt6-shadertools rnnoise fftw hdf5 autoconf automake libtool curl patch ;;
     dnf)    sudo dnf install -y \
               git cmake gcc-c++ make pkgconf qt6-qtbase-devel qt6-qtserialport-devel \
               qt6-qtwebsockets-devel qt6-qtshadertools-devel qt6-qtbase-private-devel \
-              rnnoise-devel fftw-devel autoconf automake libtool curl patch ;;
+              rnnoise-devel fftw-devel hdf5-devel autoconf automake libtool curl patch ;;
     zypper) sudo zypper -n install \
               git cmake gcc-c++ make pkgconf qt6-base-devel qt6-serialport-devel \
               qt6-websockets-devel qt6-shadertools-devel rnnoise-devel fftw3-devel \
-              autoconf automake libtool curl patch ;;
+              hdf5-devel autoconf automake libtool curl patch ;;
     *)      die "Unknown package manager — see README 'Build from source' for the list." ;;
   esac
   cat <<EOF
