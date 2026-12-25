@@ -26,7 +26,9 @@ run_case() {   # name, extra env..., then the binary/out come from globals
     mkdir -p "$cfg/n8mus"
     # No live spots (cluster / POTA / FreeDV): their content changes run to
     # run (a contest-deck call hint once differed by a fresh spot).
-    printf '[display]\nclock=false\nsolar=false\n%s\n[spots]\nenabled=false\ndx=false\npota=false\nfreedv=false\n' \
+    # Deaf to WSJT-X too: a running one would move the rose, and a contact
+    # logged meanwhile would go into the real log from here, never uploaded.
+    printf '[display]\nclock=false\nsolar=false\n%s\n[spots]\nenabled=false\ndx=false\npota=false\nfreedv=false\n[log]\nwsjtx=false\n' \
         "${CASE_CONF:-}" > "$cfg/n8mus/tentec-console.conf"
     local link="$cfg/radio"
     python3 -I "$here/fake_radio.py" "$link" "$out/$name.cat" > /dev/null &

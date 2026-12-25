@@ -1960,11 +1960,15 @@ void MainWindow::setupRotorUi() {
                     5000);
                 rotRefresh();
             });
-    connect(rotTurn, &QPushButton::clicked, this, [this, rotRefresh] {
+    const auto turnToRose = [this, rotRefresh] {
         if (lastRoseBearing_ < 0.0) {
             statusBar()->showMessage(
                 "rotor: point the rose first (click a spot or the rose)",
                 4000);
+            return;
+        }
+        if (!rotor_.connected()) {
+            statusBar()->showMessage("rotor: not connected (ROT menu → Connect)", 6000);
             return;
         }
         rotor_.turnTo(lastRoseBearing_);
@@ -1972,7 +1976,9 @@ void MainWindow::setupRotorUi() {
                                      .arg(qRound(lastRoseBearing_))
                                      .arg(lastRoseLabel_), 4000);
         rotRefresh();
-    });
+    };
+    connect(rotTurn, &QPushButton::clicked, this, turnToRose);
+    connect(rose_, &CompassRoseWidget::turnClicked, this, turnToRose);
     connect(rotStop, &QPushButton::clicked, this,
             [this] { rotor_.stop(); statusBar()->showMessage("rotor: STOP", 3000); });
     connect(rotGo, &QPushButton::clicked, this, [this, rotAz] {
@@ -2677,6 +2683,32 @@ qint64 findRunning(const QString& exe) {
     return 0;
 }
 
+// GridTracker2 installs a downloaded update as it quits: it sits there with
+// pkexec (the password box), then pacman/dpkg/rpm, as a child. Killing it
+// then takes the password box away (live-found 2026-12-25).
+bool installingUpdate(qint64 pid) {
+    QHash<qint64, qint64> parent;
+    QList<qint64> installers;
+    for (const QString& d : QDir("/proc").entryList(QDir::Dirs)) {
+        bool num = false;
+        const qint64 p = d.toLongLong(&num);
+        if (!num) continue;
+        QFile st("/proc/" + d + "/stat");           // "pid (name) state ppid …"
+        if (!st.open(QIODevice::ReadOnly)) continue;
+        const QByteArray s = st.readAll();
+        const qsizetype a = s.indexOf('('), b = s.lastIndexOf(')');
+        if (a < 0 || b < a) continue;
+        const QByteArray name = s.mid(a + 1, b - a - 1);
+        parent[p] = s.mid(b + 2).split(' ').value(1).toLongLong();
+        for (const char* n : {"pkexec", "pacman", "dpkg", "apt", "apt-get", "rpm", "dnf"})
+            if (name == n) installers << p;
+    }
+    for (qint64 p : installers)
+        for (int hops = 0; p > 1 && hops < 20; ++hops, p = parent.value(p))
+            if (p == pid) return true;
+    return false;
+}
+
 // X11 only (this station runs Cinnamon on X): xdotool raises the windows.
 void raisePid(qint64 pid) {
     if (pid <= 0 || QStandardPaths::findExecutable("xdotool").isEmpty()) return;
@@ -2728,6 +2760,12 @@ void MainWindow::setupWsjtxUi() {
                         [this, again, exe, tries = 0]() mutable {
                     const qint64 pid = ft8Latched_ ? 0 : findRunning(exe);
                     if (!pid) { again->deleteLater(); return; }
+                    if (installingUpdate(pid)) {    // leave its password box be
+                        tries = 0;
+                        statusBar()->showMessage("GridTracker2 is updating: enter your password "
+                                                 "in its box, or Cancel it", 3000);
+                        return;
+                    }
                     if (++tries < 3) { ::kill(pid_t(pid), SIGTERM); return; }
                     std::fprintf(stderr, "[ft8] %s would not close when asked - killed it\n",
                                  qPrintable(QFileInfo(exe).fileName()));

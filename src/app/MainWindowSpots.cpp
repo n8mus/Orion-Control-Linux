@@ -713,8 +713,13 @@ void MainWindow::setupLogSync() {
             [this](const QString& call, const QString& grid,
                    const QString& mode) {
                 sendCqrLookup(call, {}, grid);
-                if (logWin_ && logWin_->isVisible())
-                    logWin_->setModeHint(mode);
+                if (logWin_ && logWin_->isVisible()) {
+                    logWin_->setModeHint(mode);     // it points the rose too
+                    return;
+                }
+                double lat = 0, lon = 0;
+                if (CtyLookup::gridToLatLon(grid, lat, lon) || cty_.lookup(call, lat, lon))
+                    rose_->pointAt(lat, lon, call);
             });
     qrz_ = new QrzLookup(this);
     // cqrlog's habit, kept: every logged QSO gets its callbook lookup and

@@ -329,6 +329,12 @@ QRN spike gate, measured on a live lightning night's own capture.
   menu readout stays 24 rows (busy ones first, "N of M busy"). A full
   64-channel bank measured 11 % of real time — top's ~35 % per skimmer
   thread is OpenMP spin-wait, not work.
+- **WSJT-X station -> rose -> rotor** (2026-12-25): a station picked in WSJT-X
+  points the compass rose (its grid, else cty.dat) whether or not the LOG
+  window is open; the rose's TURN button sends the rotor. Nothing turns by
+  itself unless ROT ▾ → "Antenna follows the rose" is on. **FT8 off never
+  kills GridTracker2 mid-update**: it installs as it quits, blocked on
+  pkexec's password box, so `installingUpdate()` holds the 6 s force-close.
 - **Lightning watch** (2026-12-25, `net/LightningWatch` + `util/StormMap` +
   `app/MainWindowWeather.cpp`): the clock's weather line warns, amber inside
   60 mi and red inside 30, all-clear after 30 quiet minutes. Source: NOAA's

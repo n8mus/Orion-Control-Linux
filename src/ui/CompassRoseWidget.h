@@ -4,6 +4,8 @@
 #include <QString>
 #include <QWidget>
 
+class QPushButton;
+
 namespace ttc {
 
 // The compass rose as a sidebar box (it used to be painted into the
@@ -13,7 +15,8 @@ namespace ttc {
 // from the center IS the great-circle path at that bearing. Day/night
 // tinted, sun bearing tick, the rotor's actual heading as a cyan needle,
 // the target bearing as the red pointer. The disc fills the box width.
-// Left-click = manual heading ("MAN"), right-click = clear.
+// Left-click = manual heading ("MAN"), right-click = clear. TURN (there
+// while a target is) sends the rotor to it: a target alone never does.
 class CompassRoseWidget : public QWidget {
     Q_OBJECT
 public:
@@ -41,6 +44,7 @@ public:
 signals:
     // The pointer moved (spot, log window or manual click; -1 = cleared).
     void bearingChanged(double bearingDeg, const QString& label);
+    void turnClicked();
 
 protected:
     void paintEvent(QPaintEvent*) override;
@@ -50,7 +54,9 @@ protected:
 private:
     int discR() const;                 // disc radius for the current width
     QPoint center() const;
+    void placeTurn();                  // TURN: under ROTOR, only with a target
 
+    QPushButton* turn_ = nullptr;
     double  qthLat_ = 42.5, qthLon_ = -83.0;   // EN82 until the grid is set
     double  bearing_ = -1.0;                   // pointer heading (-1 = none)
     double  distKm_  = -1.0;

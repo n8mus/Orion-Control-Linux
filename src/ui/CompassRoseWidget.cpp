@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/CompassRoseWidget.h"
+#include "ui/Theme.h"
 
 #include <QDateTime>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPushButton>
 #include <QTimer>
 #include <algorithm>
 #include <cmath>
@@ -84,6 +86,18 @@ CompassRoseWidget::CompassRoseWidget(QWidget* parent) : QWidget(parent) {
     QSizePolicy sp(QSizePolicy::Preferred, QSizePolicy::Fixed);
     sp.setHeightForWidth(true);
     setSizePolicy(sp);
+    turn_ = new QPushButton("TURN", this);
+    turn_->setCursor(Qt::ArrowCursor);
+    turn_->setFocusPolicy(Qt::NoFocus);
+    turn_->setToolTip("Turn the rotor to this station");
+    turn_->setStyleSheet(
+        "QPushButton { background: " CLR_FIELD "; border: 1px solid " CLR_ACCENT ";"
+        " border-radius: 3px; color: " CLR_BRIGHT "; font-size: 11px; font-weight: bold;"
+        " padding: 0; }"
+        "QPushButton:hover { background: #2f6d9e; }");
+    turn_->hide();
+    connect(turn_, &QPushButton::clicked, this, &CompassRoseWidget::turnClicked);
+    connect(this, &CompassRoseWidget::bearingChanged, this, &CompassRoseWidget::placeTurn);
     // The grayline creeps: re-project once a minute.
     auto* t = new QTimer(this);
     connect(t, &QTimer::timeout, this, [this] { if (isVisible()) update(); });
@@ -101,7 +115,13 @@ void CompassRoseWidget::resizeEvent(QResizeEvent* e) {
     // width so the disc stays round and nothing below it is squashed.
     const int h = heightForWidth(width());
     if (minimumHeight() != h) setFixedHeight(h);
+    placeTurn();
     QWidget::resizeEvent(e);
+}
+
+void CompassRoseWidget::placeTurn() {
+    turn_->setGeometry(kMargin, center().y() + discR() + 21, 64, 18);
+    turn_->setVisible(bearing_ >= 0.0);
 }
 
 int CompassRoseWidget::discR() const {
