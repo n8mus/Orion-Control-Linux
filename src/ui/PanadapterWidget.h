@@ -44,7 +44,7 @@ struct DisplaySettings {
     bool  showPrivileges = true;// license-class (E/A/G/T) edge guides in the map
     int   traceColor = 0;       // 0 soft, 1 white, 2 green, 3 yellow, 4 cyan
     bool  bigVfo     = false;   // ~25 % larger VFO digits (applied by owner)
-    bool  showClock  = true;    // UTC/local clock (radio panel bottom)
+    bool  showClock  = true;    // UTC/local clock and weather
     bool  cwZap      = true;    // CW click snaps to the carrier peak (owner)
     bool  showWfTime = true;    // UTC timestamps down the waterfall edge
     bool  showCursor = true;    // hover cursor line + zap snap preview

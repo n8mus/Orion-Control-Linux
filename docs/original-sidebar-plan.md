@@ -29,7 +29,8 @@ Defaults chosen without asking (say so if any is wrong):
   today's 160 default). The DISPLAY "rose radius" slider goes away. A
   floating rose window resizes, so it can be made larger still.
 - The UTC/local clock is pinned at the sidebar's foot, outside the scroll
-  area, so it is always visible.
+  area, so it is always visible. (Since 2026-12-25 it sits right of VFO B,
+  with the foot as the fallback on a narrow window.)
 - Buttons unticked in the picker are hidden, not destroyed. Their menus
   and right-click actions (CW → WinKeyer box) are unchanged when shown.
 

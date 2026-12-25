@@ -26,6 +26,8 @@ public:
     QWidget* group(Group g) const { return groups_[g]; }
     // The UTC / local clock lines (one widget, at the panel's foot).
     QWidget* clockWidget() const { return clock_; }
+    void setClockLarge(bool large);       // top-deck size vs the sidebar's
+    QSize largeClockSize() const;         // room it needs large, whatever it is now
     explicit ControlPanel(QWidget* parent = nullptr);
 
 signals:
@@ -88,8 +90,8 @@ public slots:
     // preamp aren't reachable over CAT in its RADIO mode.
     void setReducedCatSet(bool reduced);
     void showClock(const QString& utc, const QString& local);  // bottom clock
-    void setClockVisible(bool on);
-    void setWeather(const QString& text, const QString& tip);  // clock's 3rd line        // DISPLAY "Clock" checkbox
+    void setClockVisible(bool on);        // DISPLAY "Clock" checkbox
+    void setWeather(const QString& text, const QString& tip);  // clock's 3rd line
 
 private:
     QWidget* makeDspRow(const QString& name, QSlider*& slider, QLabel*& value);

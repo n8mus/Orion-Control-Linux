@@ -252,7 +252,7 @@ fill_ = new QCheckBox("Fill spectrum", this);
                       "phone edges,\ntagged E / A / G / T — where each class "
                       "may transmit on this band");
     bigVfo_ = new QCheckBox("Large VFO digits", this);
-    clock_ = new QCheckBox("Clock (radio panel)", this);
+    clock_ = new QCheckBox("Clock and weather", this);
     cursor_ = new QCheckBox("Cursor line + zap preview", this);
     cursor_->setToolTip("Dashed line under the mouse with the exact "
                         "frequency,\nplus a green tick where a CW-zap "

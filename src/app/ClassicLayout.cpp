@@ -3,6 +3,7 @@
 
 #include <QAbstractButton>
 #include <QBoxLayout>
+#include <QEvent>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -147,18 +148,23 @@ void ClassicLayout::placeMain(QWidget* pan, QWidget* txBar, QWidget* controls) {
     for (const PendingBox& b : sideBoxes_)
         if (!b.tail) side_->addBox(b.id, b.title, b.toggle, b.w);
     // The receive controls as boxes: BAND, MODE, then the rest (AGC down to
-    // the manual notch) as RECEIVE; the clock pinned under the column.
+    // the manual notch) as RECEIVE.
     if (auto* cp = qobject_cast<ControlPanel*>(controls)) {
         side_->addBox("band", "BAND", "BAND", liftGroup(cp, ControlPanel::Band));
         side_->addBox("mode", "MODE", "MODE", liftGroup(cp, ControlPanel::ModeGroup));
-        QWidget* clock = cp->clockWidget();
-        if (auto* l = qobject_cast<QBoxLayout*>(cp->layout())) l->removeWidget(clock);
-        auto* foot = new QWidget;
-        foot->setStyleSheet("QWidget { background: #0c1016; }");
-        auto* fl = new QVBoxLayout(foot);
+        // The clock starts at the sidebar foot; placeClock() lifts it into
+        // the top strip whenever the window has the room.
+        controls_ = cp;
+        clock_ = cp->clockWidget();
+        if (auto* l = qobject_cast<QBoxLayout*>(cp->layout())) l->removeWidget(clock_);
+        clockFoot_ = new QWidget;
+        clockFoot_->setStyleSheet("QWidget { background: #0c1016; }");
+        auto* fl = new QVBoxLayout(clockFoot_);
         fl->setContentsMargins(0, 4, 0, 6);
-        fl->addWidget(clock);
-        side_->setFooter(foot);
+        fl->addWidget(clock_);
+        side_->setFooter(clockFoot_);
+        topStrip_->installEventFilter(this);
+        clock_->installEventFilter(this);
     }
     // ControlPanel is a fixed 200 px on its own; in the column it takes the
     // column's width.
@@ -168,6 +174,46 @@ void ClassicLayout::placeMain(QWidget* pan, QWidget* txBar, QWidget* controls) {
     for (const PendingBox& b : sideBoxes_)          // AUDIO: after the receiver
         if (b.tail) side_->addBox(b.id, b.title, b.toggle, b.w);
     side_->endColumn();
+}
+
+bool ClassicLayout::eventFilter(QObject* o, QEvent* e) {
+    // The strip changed size, or the clock's text did (weather arrived).
+    // Queued: the grid settles its columns after this event.
+    if ((e->type() == QEvent::Resize || e->type() == QEvent::LayoutRequest)
+        && !clockQueued_) {
+        clockQueued_ = true;
+        QTimer::singleShot(0, this, [this] { clockQueued_ = false; placeClock(); });
+    }
+    return QObject::eventFilter(o, e);
+}
+
+// The clock floats over the grid's empty last column rather than joining it:
+// in the grid it would raise the window's minimum width and pull the routing
+// off the pan's center line.
+void ClassicLayout::placeClock() {
+    constexpr int kGap = 12;           // clear of VFO B and of the sidebar
+    constexpr int kSlack = 16;         // extra room asked before moving up, so
+                                       // a drag at the limit cannot flicker
+    const int left = topGrid_->cellRect(1, 5).right() + 1 + kGap;
+    const QRect room(left, 0, topStrip_->width() - kGap - left, topStrip_->height());
+    const QSize need = controls_->largeClockSize();
+    const int slack = clockOnTop_ ? 0 : kSlack;
+    const bool top = room.width() >= need.width() + slack && room.height() >= need.height();
+    if (top != clockOnTop_) {
+        clockOnTop_ = top;
+        controls_->setClockLarge(top);
+        if (top) {
+            clockFoot_->layout()->removeWidget(clock_);
+            clock_->setParent(topStrip_);
+            clock_->show();
+        } else {
+            clockFoot_->layout()->addWidget(clock_);
+        }
+        clockFoot_->setVisible(!top);
+    }
+    if (top)
+        clock_->setGeometry(room.left(), (room.height() - need.height()) / 2,
+                            room.width(), need.height());
 }
 
 void ClassicLayout::placeSideBox(const QString& id, const QString& title,

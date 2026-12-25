@@ -129,8 +129,11 @@ machinery: one fixed 300 px width, a button grid, a scrolling column of
 "▲ BUTTONS" folds the grid (`classic/side/buttonsOpen`); the grid holds
 DISPLAY/SPOTS/AUDIO/SDR + the tools (moved there in `finish()`, old order)
 then the box toggles; boxes ROSE, TUNER, SOLAR, METER, FILTER, BAND, MODE, RECEIVE
-(`classic/side/*`, separate from Panel's `panel/*`); the clock pinned at
-the sidebar foot; the TX bar along the whole window bottom. The top deck
+(`classic/side/*`, separate from Panel's `panel/*`); the clock and
+weather large in the top strip right of VFO B (2026-12-25, `placeClock()`:
+floated over the grid's empty last column, never IN the grid, or it would
+widen the window and pull the routing off the pan's center; too narrow =
+back to the sidebar foot, small); the TX bar along the whole window bottom. The top deck
 lost its menu corner and the "routing dead-center over the pan" rule.
 `[classic] sidebar …` / `TTC_PANELCHECK=1` prove the width fixed, as
 Panel's. DISPLAY ▾ → Sidebar buttons hides buttons (`sidebar/hidden`,

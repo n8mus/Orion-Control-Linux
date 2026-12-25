@@ -12,14 +12,17 @@ class QVBoxLayout;
 
 namespace ttc {
 
+class ControlPanel;
 class SideBar;
 
 // The Original view: a dark top strip on a grid (S-meter | VFO A |
 // routing | VFO B + zoom), the panadapter under it, a 300 px sidebar on the
 // right (app/SideBar, the same machinery as Panel's: a button grid holding
 // the menus and tools, then BAND / MODE / RECEIVE boxes that float, hide
-// and rearrange, the clock pinned at its foot) and the TX bar along the
-// whole window bottom (docs/original-sidebar-plan.md, 2026-10-18).
+// and rearrange) and the TX bar along the
+// whole window bottom (docs/original-sidebar-plan.md, 2026-10-18). The clock
+// and weather fill the strip right of VFO B, or the sidebar foot when the
+// window is too narrow for them there.
 // The Classic layout guard (tests/classic_guard.sh) holds it to the pixel.
 class ClassicLayout : public QObject, public LayoutHost {
     Q_OBJECT
@@ -48,7 +51,11 @@ public:
     QWidget* central() override { return central_; }
     void finish() override;
 
+protected:
+    bool eventFilter(QObject* o, QEvent* e) override;
+
 private:
+    void placeClock();
     struct PendingBox { QString id, title, toggle; QWidget* w; bool tail; };
     QVector<PendingBox> sideBoxes_;    // placeSideBox, joined in placeMain
     QWidget* window_;
@@ -61,6 +68,11 @@ private:
     QHBoxLayout* topLay_;
     QHBoxLayout* topLay2_;
     SideBar* side_;
+    ControlPanel* controls_ = nullptr; // owns the clock labels
+    QWidget* clock_ = nullptr;
+    QWidget* clockFoot_ = nullptr;     // the sidebar foot, the clock's fallback
+    bool clockOnTop_ = false;
+    bool clockQueued_ = false;
 };
 
 } // namespace ttc

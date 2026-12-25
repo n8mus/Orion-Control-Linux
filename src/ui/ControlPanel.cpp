@@ -408,25 +408,57 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     // it was costing horizontal width the meter/VFO row needs). MainWindow's
     // ticker feeds it; the DISPLAY "Clock" checkbox shows/hides it.
     // The two lines share one widget so a layout can move the clock as a
-    // whole (the Original view pins it under its sidebar).
+    // whole (the Original view shows it right of VFO B).
     clock_ = new QWidget(this);
     auto* clockLay = new QVBoxLayout(clock_);
     clockLay->setContentsMargins(0, 0, 0, 0);
     clockLay->setSpacing(4);
     clockUtc_ = new QLabel(clock_);
     clockLoc_ = new QLabel(clock_);
-    clockUtc_->setStyleSheet("color: #ffd23c; font-size: 13px; font-weight: bold;");
-    clockLoc_->setStyleSheet("color: #8fa3b8; font-size: 12px; font-weight: bold;");
     clockUtc_->setAlignment(Qt::AlignHCenter);
     clockLoc_->setAlignment(Qt::AlignHCenter);
     clockLay->addWidget(clockUtc_);
     clockLay->addWidget(clockLoc_);
     clockWx_ = new QLabel(clock_);
-    clockWx_->setStyleSheet("color: #7fb8ff; font-size: 12px; font-weight: bold;");
     clockWx_->setAlignment(Qt::AlignHCenter);
     clockWx_->hide();                       // until a reading arrives
     clockLay->addWidget(clockWx_);
+    setClockLarge(false);
     lay->addWidget(clock_);
+}
+
+namespace {
+constexpr int kClockUtcPx = 32, kClockLocPx = 18, kClockWxPx = 17;   // top-deck size
+}
+
+void ControlPanel::setClockLarge(bool large) {
+    const auto style = [](QLabel* l, const char* color, int px) {
+        l->setStyleSheet(QString("color: %1; font-size: %2px; font-weight: bold;")
+                             .arg(color).arg(px));
+    };
+    style(clockUtc_, "#ffd23c", large ? kClockUtcPx : 13);
+    style(clockLoc_, "#8fa3b8", large ? kClockLocPx : 12);
+    style(clockWx_,  "#7fb8ff", large ? kClockWxPx : 12);
+}
+
+// Computed, not measured by restyling the labels: a restyle posts another
+// layout request, and the layout asks this from one.
+QSize ControlPanel::largeClockSize() const {
+    QSize total(0, 0);
+    const auto add = [&total, this](const QLabel* l, int px) {
+        if (l->isHidden()) return;
+        QFont f = l->font();
+        f.setPixelSize(px);
+        f.setBold(true);
+        const QFontMetrics fm(f);
+        if (total.height()) total.rheight() += clock_->layout()->spacing();
+        total.rheight() += fm.height();
+        total.setWidth(std::max(total.width(), fm.horizontalAdvance(l->text())));
+    };
+    add(clockUtc_, kClockUtcPx);
+    add(clockLoc_, kClockLocPx);
+    add(clockWx_, kClockWxPx);
+    return total;
 }
 
 void ControlPanel::showClock(const QString& utc, const QString& local) {
@@ -443,7 +475,7 @@ void ControlPanel::setClockVisible(bool on) {
 void ControlPanel::setWeather(const QString& text, const QString& tip) {
     clockWx_->setText(text);
     clockWx_->setToolTip(tip);
-    clockWx_->setVisible(!text.isEmpty() && clockLoc_->isVisible());
+    clockWx_->setVisible(!text.isEmpty() && !clockLoc_->isHidden());
 }
 
 QWidget* ControlPanel::makeDspRow(const QString& name, QSlider*& slider, QLabel*& value) {
