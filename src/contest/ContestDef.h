@@ -33,7 +33,8 @@ struct ExchFieldDef {
     // Sanity-check the typed value against cty.dat: "cqz" or "ituz"
     // flags the field when the number doesn't match the call's expected
     // zone (a station CAN be off-default, so it's a warning, not a
-    // block). Empty = no check.
+    // block). "grid" flags anything that isn't a grid square (it scores by
+    // distance, so a typo costs points). Empty = no check.
     QString verify;
 };
 
@@ -56,6 +57,7 @@ struct ContestContext {
     QString myCountry;           // cty.dat name, e.g. "United States"
     int     myCq = 0;
     int     myItu = 0;           // IARU HF scores by ITU zone distance
+    QString myGrid;              // "EN83" — Stew Perry scores by distance
 };
 
 // One contest's rules. A table entry, not a subclass: every hook is a
@@ -70,7 +72,8 @@ struct ContestDef {
     DupeScope dupe = DupeScope::PerBand;
     bool    hasRst = true;       // CWT/MST/NAQP have no RST anywhere
     bool    sentSerial = false;  // engine tracks + formats a running serial
-    QString sentExchDefault;     // seed for the instance's sent exchange
+    QString sentExchDefault;     // seed for the instance's sent exchange;
+                                 // "{GRID}" = the station's 4-char square
     QList<ExchFieldDef> fields;  // received side, in tab order
 
     // Points for one QSO. cty may have missed (ctyOk false) — score what

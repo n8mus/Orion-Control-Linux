@@ -37,6 +37,9 @@ public:
         double baud = 45.45;          // 45.45 / 50 / 75
         int shiftHz = 170;            // 170 / 200 / 425 / 850
         int markHz = 2125;            // audio mark tone (space = mark + shift)
+        // NARROW's filter: 500 Hz holds a 170 / 200 pair; the wide shifts
+        // need the pair itself plus room for the keying and a mistuned mark.
+        int narrowHz() const { return shiftHz <= 200 ? 500 : shiftHz + 500; }
         bool reverse = false;         // swap mark/space (the other sideband)
         bool usos = true;             // unshift on space
         bool diddle = true;           // LTRS idle while keyed with nothing to say

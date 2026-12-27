@@ -950,6 +950,7 @@ void CwDeck::sizeMenu(QPlainTextEdit* pane, const QString& key) {
     connect(pane, &QPlainTextEdit::customContextMenuRequested, this,
             [pane, skey, apply](const QPoint& p) {
                 QMenu m(pane);
+                m.setStyleSheet(CSS_MENU);
                 m.addAction("Clear", pane, &QPlainTextEdit::clear);
                 m.addAction("Text bigger", pane, [skey, apply] {
                     apply(QSettings().value(skey, 13).toInt() + 1);

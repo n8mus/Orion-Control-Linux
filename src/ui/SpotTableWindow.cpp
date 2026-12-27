@@ -168,6 +168,7 @@ SpotTableWindow::SpotTableWindow(LogbookIndex* idx, RotorLink* rotor,
         if (!it) return;
         const QString call = it->text();
         QMenu m(this);
+        m.setStyleSheet(CSS_MENU);
         QAction* a = m.addAction("QRZ lookup  " + call);
         QAction* w = m.addAction("Open on qrz.com");
         QAction* pick = m.exec(table_->viewport()->mapToGlobal(p));

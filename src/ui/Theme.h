@@ -19,6 +19,13 @@
 #define CLR_ACCENT   "#5db2f0"   // VFO B blue
 #define CLR_AMBER    "#e8b04a"
 
+// Right-click menus. Set it on EVERY QMenu whose parent has a stylesheet: the
+// menu inherits the parent's light text but keeps the desktop's own
+// background, white on white on a light theme (live-found 2026-12-26).
+#define CSS_MENU \
+    "QMenu { background:" CLR_FIELD "; color:" CLR_BRIGHT "; border:1px solid " CLR_EDGE "; }" \
+    "QMenu::item:selected { background:" CLR_LIT "; color:#ffffff; }" \
+    "QMenu::item:disabled { color:" CLR_HOVER "; }"
 #define CSS_HINT "color:" CLR_HINT "; font-size:10px;"
 
 // Sliders in three sizes; the medium one takes its handle color.

@@ -13,6 +13,7 @@
 #include <QTimeZone>
 
 #include "util/Keys.h"
+#include "util/Bearing.h"
 #include "util/CtyLookup.h"
 
 namespace ttc {
@@ -52,6 +53,26 @@ bool loggableCall(const QString& call) {
         else if (ch.isDigit()) digit = true;
     }
     return letter && digit;
+}
+
+QString gridSquare(const QString& grid) {
+    static const QRegularExpression re("^[A-R]{2}[0-9]{2}([A-X]{2})?$");
+    const QString g = grid.trimmed().toUpper();
+    return re.match(g).hasMatch() ? g.left(4) : QString();
+}
+
+int gridPoints(const QString& mine, const QString& his) {
+    double la1, lo1, la2, lo2;
+    if (!CtyLookup::gridToLatLon(gridSquare(mine), la1, lo1)
+        || !CtyLookup::gridToLatLon(gridSquare(his), la2, lo2))
+        return 1;
+    return 1 + int(bearing::distanceKm(la1, lo1, la2, lo2) / 500.0);
+}
+
+QString contestMyGrid(const QString& sentExch) {
+    const QString sent = gridSquare(sentExch);
+    return !sent.isEmpty()
+        ? sent : gridSquare(QSettings().value(key::stationGrid).toString());
 }
 
 bool nearMissCall(const QString& a, const QString& b) {

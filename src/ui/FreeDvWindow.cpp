@@ -289,6 +289,7 @@ FreeDvWindow::FreeDvWindow(QWidget* parent) : QDialog(parent) {
         const qint64 hz = table_->item(r, cKhz)->data(Qt::UserRole).toLongLong();
         const QVariant az = table_->item(r, cAz)->data(Qt::UserRole);
         QMenu m(this);
+        m.setStyleSheet(CSS_MENU);
         m.addAction(QString("QSY to %1 (%2 kHz)").arg(call).arg(hz / 1000.0, 0, 'f', 1),
                     this, [this, hz, call] { emit qsyTo(hz, call); });
         QAction* rq = m.addAction(QString("Ask %1 to come to my frequency").arg(call), this,

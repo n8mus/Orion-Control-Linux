@@ -72,7 +72,7 @@ signals:
     void sendRequested(const QString& text, bool hold);
     void txHoldChanged(bool on);            // the TX button
     void abortRequested();                  // Esc / STOP
-    void narrowRequested(bool on);          // 500 Hz filter on the tones
+    void narrowRequested(bool on);          // filter on the tone pair
 
 protected:
     void showEvent(QShowEvent* e) override;

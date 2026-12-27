@@ -552,9 +552,7 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
     connect(rx_, &QPlainTextEdit::customContextMenuRequested, this,
             [this](const QPoint& pos) {
         QMenu menu(rx_);
-        menu.setStyleSheet(
-            "QMenu { background: " CLR_FIELD "; color: " CLR_BRIGHT "; border: 1px solid"
-            " " CLR_EDGE "; } QMenu::item:selected { background: " CLR_LINE "; }");
+        menu.setStyleSheet(CSS_MENU);
         QAction* erase = menu.addAction("Erase all");
         QAction* copy = menu.addAction("Copy");
         copy->setEnabled(rx_->textCursor().hasSelection());

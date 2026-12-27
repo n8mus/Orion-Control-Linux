@@ -299,9 +299,11 @@ void MainWindow::rttyAbort() {
     if (rttyDeck_) rttyDeck_->showTx(false);
 }
 
-// NARROW: 500 Hz on the tone pair. The console's passband model puts a
-// filter's audio centre at bw/2 + PBT (MainWindowInternal.h), so PBT =
-// (mark + shift/2) - 250; the nominal low-cut it cannot read may leave
+// NARROW: a filter on the tone pair, as wide as the shift needs (500 Hz
+// for 170 / 200; a fixed 500 cut off both tones of an 850 Hz pair,
+// live-found 2026-12-26). The console's passband model puts a filter's
+// audio centre at bw/2 + PBT (MainWindowInternal.h), so PBT =
+// (mark + shift/2) - bw/2; the nominal low-cut it cannot read may leave
 // this a couple hundred Hz off — the PBT slider trims it, the deck's
 // bars say when it is right.
 void MainWindow::rttySetNarrow(bool on) {
@@ -310,8 +312,9 @@ void MainWindow::rttySetNarrow(bool on) {
     if (on) {
         const auto& s = rtty_->settings();
         const int centre = s.markHz + s.shiftHz / 2;
-        radio_->setBandwidthHz(Rx::Main, 500);
-        radio_->setPbtHz(Rx::Main, std::min(8000, centre - 250));
+        const int bw = s.narrowHz();
+        radio_->setBandwidthHz(Rx::Main, bw);
+        radio_->setPbtHz(Rx::Main, std::min(8000, centre - bw / 2));
     } else {
         radio_->setBandwidthHz(Rx::Main, rttySaved_.bw);
         radio_->setPbtHz(Rx::Main, rttySaved_.pbt);

@@ -312,8 +312,8 @@ void RttyDeck::buildUi() {
             emit txHoldChanged(on);
         });
         r5->addWidget(txBtn_);
-        narrowBtn_ = toggleBtn("NARROW", "500 Hz filter centred on the tone pair (the\n"
-                                         "radio's PBT moves it; off = the filter you had)", this);
+        narrowBtn_ = toggleBtn("NARROW", "Filter centred on the tone pair: 500 Hz, wider for\n"
+                                         "425 / 850 shift (PBT moves it; off = the filter you had)", this);
         connect(narrowBtn_, &QPushButton::toggled, this, [this](bool on) {
             if (!narrowBtn_->signalsBlocked()) emit narrowRequested(on);
         });
@@ -479,6 +479,7 @@ void RttyDeck::pushSettings() {
     const double bauds[] = {45.45, 50.0, 75.0};
     s.baud = bauds[std::clamp(baud_->currentIndex(), 0, 2)];
     const int shifts[] = {170, 200, 425, 850};
+    const int oldShift = s.shiftHz;
     s.shiftHz = shifts[std::clamp(shift_->currentIndex(), 0, 3)];
     s.reverse = revBtn_->isChecked();
     s.usos = usosBtn_->isChecked();
@@ -487,6 +488,7 @@ void RttyDeck::pushSettings() {
     s.afc = afcBtn_->isChecked();
     s.txLevelDb = level_->value();
     eng_->apply(s);
+    if (s.shiftHz != oldShift && narrowBtn_->isChecked()) emit narrowRequested(true);  // its width follows
     setStatus(QString("%1 Bd · %2 Hz%3").arg(s.baud).arg(s.shiftHz)
                   .arg(s.reverse ? " · REV" : ""));
 }
@@ -836,6 +838,7 @@ void RttyDeck::sizeMenu(QPlainTextEdit* pane, const QString& key) {
     connect(pane, &QPlainTextEdit::customContextMenuRequested, this,
             [pane, skey, apply](const QPoint& p) {
                 QMenu m(pane);
+                m.setStyleSheet(CSS_MENU);
                 m.addAction("Clear", pane, &QPlainTextEdit::clear);
                 m.addAction("Text bigger", pane, [skey, apply] { apply(QSettings().value(skey, 13).toInt() + 1); });
                 m.addAction("Text smaller", pane, [skey, apply] { apply(QSettings().value(skey, 13).toInt() - 1); });

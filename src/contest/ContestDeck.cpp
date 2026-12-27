@@ -90,7 +90,10 @@ ContestDeck::ContestDeck(ContestDb* db, const CtyLookup* cty, CwWindow* cw,
                         trace("QRZ " + c + " failed: " + err);
                         qrzAsked_.remove(c);   // a hiccup must not blank it forever
                     }
-                    if (c == call_->text().trimmed()) updateHeading();
+                    if (c == call_->text().trimmed()) {
+                        updateHeading();
+                        if (contestId_ >= 0 && def_) autoFillExch();   // grid hint
+                    }
                 });
     // QRZ's per-station zones are the source for the zone field — cty.dat
     // gets US zones wrong (country default, not the real callarea), so we
@@ -229,6 +232,7 @@ void ContestDeck::buildUi() {
         connect(read_, &QPlainTextEdit::customContextMenuRequested, this,
                 [this, applyReadFont](const QPoint& p) {
                     QMenu m(read_);
+                    m.setStyleSheet(CSS_MENU);
                     m.addAction("Clear", read_, &QPlainTextEdit::clear);
                     m.addAction("Text bigger", this, [applyReadFont] {
                         applyReadFont(
@@ -799,6 +803,7 @@ void ContestDeck::buildUi() {
                     const int row = it->row();
                     auto* c = lastLog_->item(row, 1);
                     QMenu m(this);
+                    m.setStyleSheet(CSS_MENU);
                     QAction* del = m.addAction("Delete " + (c ? c->text() : QString()));
                     if (m.exec(lastLog_->viewport()->mapToGlobal(p)) == del)
                         deleteQsoAt(row);
@@ -1193,6 +1198,7 @@ void ContestDeck::rebuildEntryFields() {
         connect(sentNr_, &QLabel::customContextMenuRequested, this,
                 [this](const QPoint& p) {
                     QMenu m(sentNr_);
+                    m.setStyleSheet(CSS_MENU);
                     const QString cur = QSettings()
                         .value(key::contestCutNumbers, "full").toString();
                     const auto add = [&](const char* text, const char* key) {
@@ -2164,6 +2170,14 @@ void ContestDeck::onCallEdited() {
     updateEsmHint();
 }
 
+QString ContestDeck::qrzSquare() const {
+    // Not for a portable call (QRZ knows the home QTH), nor in practice
+    // (the made-up callers send made-up grids).
+    const QString c = call_->text().trimmed().toUpper();
+    if (practiceOn() || c.contains('/')) return {};
+    return gridSquare(qrzGrid_.value(c));
+}
+
 void ContestDeck::autoFillExch() {
     // Drop QRZ's looked-up zone into the field so the operator only
     // corrects the rare mismatch. setText does NOT emit textEdited, so
@@ -2178,7 +2192,12 @@ void ContestDeck::autoFillExch() {
         // A HINT (placeholder), never a value: the operator types what the
         // station sends, so Enter stops at the field instead of logging
         // a zone nobody said (operator, 2026-10-23).
-        edits_[i].second->setPlaceholderText(z > 0 ? QString::number(z) : QString());
+        // The same for a grid contest: QRZ's square in gray, Enter on the
+        // empty box takes it (operator, 2026-12-27).
+        edits_[i].second->setPlaceholderText(
+            v == QLatin1String("grid") ? qrzSquare()
+            : z > 0                    ? QString::number(z)
+                                       : QString());
     }
     verifyExch();
 }
@@ -2190,6 +2209,18 @@ void ContestDeck::verifyExch() {
     for (int i = 0; i < def_->fields.size() && i < edits_.size(); ++i) {
         const QString& v = def_->fields[i].verify;
         if (v.isEmpty()) continue;
+        if (v == QLatin1String("grid")) {
+            // Amber until it IS a grid, and when it isn't QRZ's square.
+            const QString g = edits_[i].second->text().trimmed();
+            const QString sq = gridSquare(g), qrz = qrzSquare();
+            const bool differs = !sq.isEmpty() && !qrz.isEmpty() && sq != qrz;
+            edits_[i].second->setStyleSheet(
+                differs || (!g.isEmpty() && sq.isEmpty())
+                    ? "QLineEdit { border:2px solid #e0b050; }" : QString());
+            edits_[i].second->setToolTip(
+                differs ? QString("QRZ says %1").arg(qrz) : QString());
+            continue;
+        }
         const int expect = v == QLatin1String("cqz") ? expectedCqz_
                                                       : expectedItuz_;
         const QString t = edits_[i].second->text().trimmed();
@@ -2376,6 +2407,7 @@ void ContestDeck::refreshAll() {
     values_.clear();
     for (const ContestQso& q : qsos_) values_ << q.v;
     row_ = db_->contest(contestId_);   // serial may have moved elsewhere
+    ctx_.myGrid = contestMyGrid(row_.sentExch);
     const int qtcN = def_->hasQtc ? db_->qtcCount(contestId_)
                                         + db_->qtcRcvdCount(contestId_) : 0;
     sb_ = computeScore(*def_, values_, cty_, ctx_, qtcN);

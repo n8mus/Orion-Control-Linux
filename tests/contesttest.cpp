@@ -679,7 +679,7 @@ static void testSs(const CtyLookup& cty) {
 }
 
 static void testRoster(const CtyLookup& cty) {
-    CHECK(contestDefs().size() == 24, "roster: 24 definitions registered");
+    CHECK(contestDefs().size() == 25, "roster: 25 definitions registered");
     ContestContext ctx;
     ctx.myCall = "N8EM";
     ctx.myCont = "NA";
@@ -744,6 +744,45 @@ static void testRoster(const CtyLookup& cty) {
         const ScoreBreakdown sb = computeScore(*d, log, &cty, ctx);
         CHECK(sb.points == 2 + 5 + 10, "cq160: point ladder");
         CHECK(sb.mults == 3, "cq160: state + two countries");
+    }
+    // Stew Perry: 1 + one per full 500 km between square centers, no
+    // mults, a dupe or an unreadable grid never pays distance.
+    {
+        const ContestDef* d = contestDef("STEW-PERRY");
+        ContestContext sc = ctx;
+        sc.myGrid = "EN83";
+        CHECK(gridSquare("en83al") == "EN83" && gridSquare("FN3").isEmpty()
+              && gridSquare("ZZ99").isEmpty(), "stew: grid squares");
+        // Same meridian: a degree of latitude is 111.195 km.
+        CHECK(gridPoints("EN83", "EN87") == 1      // 445 km
+              && gridPoints("EN83", "EN88") == 2   // 556 km
+              && gridPoints("EN83", "EM89") == 1   // 445 km
+              && gridPoints("EN83", "EO83") == 3,  // 1112 km
+              "stew: the 500 km steps");
+        QList<CQsoValues> log;
+        log << mkq("K8AA", "160M", "EN83") << mkq("K6XX", "160M", "CM87")
+            << mkq("DL2CC", "160M", "JN48") << mkq("K6XX", "160M", "CM87")
+            << mkq("W1AW", "160M", "FN3");
+        const ScoreBreakdown sb = computeScore(*d, log, &cty, sc);
+        CHECK(sb.points == 1 + 7 + 14 + 0 + 1 && sb.mults == 0
+              && sb.total == sb.points, "stew: distance score, no mults");
+        CHECK(expandMacro("{SNT} {EXCH}", *d, sc, "K6XX", "EN83", 0) == "EN83",
+              "stew: sends the grid alone");
+        ContestRow c;
+        c.defId = d->id;
+        c.sentExch = "EN83";
+        ContestQso q;
+        q.v = log[1];
+        q.freqHz = 1825000;
+        q.tsUtc = QDateTime::fromString("2026-12-27T12:30:00Z", Qt::ISODate);
+        CabrilloStation st;
+        st.call = "N8EM";
+        const QString text = Cabrillo::build(*d, c, {q}, {}, st, &cty, sc);
+        CHECK(text.contains("CONTEST: STEW-PERRY")
+              && Cabrillo::selfCheck(text, *d, c, {q}, {}, nullptr),
+              "stew cab: name + parse-back");
+        for (const QString& l : text.split('\n'))
+            if (l.startsWith("QSO:")) std::printf("      %s\n", qPrintable(l));
     }
     // All Asian from the NA side: Asia only, age exchange, hard-band
     // bonus points, Asian WPX prefixes per band.

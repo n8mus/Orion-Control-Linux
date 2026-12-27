@@ -158,7 +158,11 @@ void ContestWindow::buildUi() {
         connect(defPick_, &QComboBox::currentIndexChanged, this, [this] {
             const ContestDef* d =
                 contestDef(defPick_->currentData().toString());
-            sentExchEdit_->setText(d ? d->sentExchDefault : QString());
+            sentExchEdit_->setText(
+                !d ? QString()
+                : d->sentExchDefault == QLatin1String("{GRID}")
+                    ? contestMyGrid(QString())
+                    : d->sentExchDefault);
             const bool needs =
                 d && d->cabExch.contains(QStringLiteral("exch"));
             sentExchEdit_->setPlaceholderText(
@@ -413,6 +417,7 @@ void ContestWindow::openContest(qint64 id) {
 }
 
 void ContestWindow::refreshAll() {
+    ctx_.myGrid = contestMyGrid(row_.sentExch);
     qsos_ = db_->qsos(contestId_);
     QList<CQsoValues> vals;
     for (const ContestQso& q : qsos_) vals << q.v;
@@ -806,6 +811,9 @@ Qso ContestWindow::logbookQso(const ContestQso& q) const {
                     default: break;
                 }
             }
+    if (def_ && !def_->fields.isEmpty()
+        && def_->fields[0].verify == QLatin1String("grid"))
+        o.grid = q.v.exch1.trimmed().toUpper();
     CtyInfo ci;
     if (cty_ && cty_->info(normalizeForCty(q.v.call), ci)) {
         o.country = ci.country;

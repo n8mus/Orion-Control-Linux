@@ -399,6 +399,39 @@ ContestDef makeArrl10() {
     return d;
 }
 
+// ------------------------------------------------------------- Stew Perry
+// 160 m CW, scored by distance: 1 point plus 1 per full 500 km between
+// the centers of the two 4-character squares. No multipliers. RST is
+// optional and left out. The sponsor's log checker then pays 2x for
+// working a low-power station and 4x for QRP — it knows the other man's
+// power, we don't, so the score here is the plain distance total.
+ContestDef makeStewPerry() {
+    ContestDef d;
+    d.id = "STEW-PERRY";
+    d.title = "Stew Perry Topband (160 CW)";
+    d.cabrilloName = "STEW-PERRY";
+    d.modeCategory = "CW";
+    d.dupe = DupeScope::PerBand;    // one band anyway
+    d.hasRst = false;
+    d.sentSerial = false;
+    d.sentExchDefault = "{GRID}";
+    d.fields = {
+        {ExchCol::Exch1, "GRID", 6, "", true, "grid", "grid"},
+    };
+    d.points = [](const CQsoValues& q, const CtyInfo&, bool,
+                  const ContestContext& ctx) {
+        return gridPoints(ctx.myGrid, q.exch1);
+    };
+    d.cabExch = {"exch"};
+    d.fkeyRun = withOverrides(kBaseRun, {
+        {3, "Exch|{EXCH}"},
+        {8, "GRID?|grid?"},
+    });
+    d.maxOpHours = 14;          // 14 of 24 h, off periods 30 min+
+    d.minOffMinutes = 30;
+    return d;
+}
+
 // ----------------------------------------------------------------- NAQP
 ContestDef makeNaqp(bool cw) {
     ContestDef d;
@@ -797,6 +830,7 @@ const QList<const ContestDef*>& contestDefs() {
     static const ContestDef a160 = makeArrl160();
     static const ContestDef a10 = makeArrl10();
     static const ContestDef c160 = makeCq160();
+    static const ContestDef stew = makeStewPerry();
     static const ContestDef naqpCw = makeNaqp(true);
     static const ContestDef naqpSsb = makeNaqp(false);
     static const ContestDef sprint = makeSprint();
@@ -812,7 +846,7 @@ const QList<const ContestDef*>& contestDefs() {
     static const ContestDef generic = makeGeneric();
     static const QList<const ContestDef*> all = {
         &cqwwCw, &cqwwSsb, &wpxCw, &wpxSsb, &dxCw, &dxSsb,
-        &ssCw, &ssPh, &a160, &a10, &c160, &naqpCw, &naqpSsb,
+        &ssCw, &ssPh, &a160, &a10, &c160, &stew, &naqpCw, &naqpSsb,
         &sprint, &iaru, &aaCw, &aaSsb, &wae, &waeRtty, &miqp, &cwOpen, &cwt, &mst,
         &generic,
     };

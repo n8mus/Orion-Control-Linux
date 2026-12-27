@@ -50,6 +50,15 @@ bool nearMissCall(const QString& a, const QString& b);
 // the 1-based slot, 0 for a normal CW macro.
 int vkSlot(const QString& macroText);
 
+// Grid-square contests. gridSquare: the 4-character square of a grid
+// ("en83al" -> "EN83"), empty when the text isn't one. gridPoints: 1 +
+// one per full 500 km between the two squares' centers (Stew Perry); a
+// missing or unreadable grid still scores the 1-point minimum.
+QString gridSquare(const QString& grid);
+int gridPoints(const QString& mine, const QString& his);
+// The square I score from: the one I SEND, else the station's own.
+QString contestMyGrid(const QString& sentExch);
+
 // The WPX prefix: letters+digits through the call's last leading digit
 // (N8EM -> N8, WA3ABC -> WA3, 4X4AA -> 4X4). Portable designators take
 // over: DL/N8EM -> DL0 (no digit gains a 0), W1AW/4 -> W4 (a bare

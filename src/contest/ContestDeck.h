@@ -185,6 +185,7 @@ private:
     QString fkeySpec(int key) const;        // override -> def fallback
     void applyFkeyLabels();
     void onCallEdited();
+    QString qrzSquare() const;           // QRZ's grid square for the call on screen
     void autoFillExch();             // QRZ zone -> the ZONE field
     void verifyExch();               // amber-flag a zone that mismatches
     void historyPrefill();                  // space in the call box
