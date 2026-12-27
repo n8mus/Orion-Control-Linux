@@ -80,6 +80,7 @@ senders and weak-signal cases are the hard set.
 | `cwtest` | decoder quality matrix, prints % (full ~8 min, `--quick` ~90 s, `--only <substr>` isolates rows) | — |
 | `skimtest` | 10-station synthetic segment through the skimmer; the live channel count (grow/shrink/clamp, threads per count); `skimtest bench` times a FULL bank at 24/36/48/64 (2026-11-13 on this Xeon: 7 / 9 / 9 / 11 % of real time on the feed thread) | — |
 | `rttyskimtest` | RTTY skimmer (`RttySkimmer`) on a synthetic 1 MS/s 20 m scene: five stations (one at +3 dB) spotted on their MARK frequency, "calling us" flagged, two carrier pairs + a keyed carrier give their channels back, a 3 kHz dial move mid-run, dead band silent, reach from a phone dial; prints the bank's cost (~9 % of one core). `--write <f.tciq> [secs]` saves the scene for `TTC_IQFILE` replay through the console | — |
+| `contesttest` | contest definitions, scoring, dupes, serials, QTCs, database and the Cabrillo build + parse-back (`contestuitest`, the window harness, does not compile since `pushedToLogbook` and `TTC_VERSION` changed) | — |
 | `skimsrvtest` | RBN telnet protocol/format/throttle | — |
 | `not1mmtest` | Not1MM contest dupe sheet (`Not1mmLog`) vs a synthetic not1mm.json + ham.db + plugin: dupe_type 1/2/3/4, other contests ignored, Band fallback, inert while Not1MM isn't running; `--real` reads this station's Not1MM read-only | — |
 | `rigctldtest` | the :4532 rigctld server over TCP, no radio attached (PTT only raises the signal): Pat's (Winlink) exact sequence — `dump_caps` ping, `\chk_vfo`, `\get_freq`, `\set_freq`, `t`, `\set_ptt 1/0`, ONE line back each, stream stays aligned — plus the `+` extended form unchanged | — |
@@ -514,7 +515,9 @@ QRN spike gate, measured on a live lightning night's own capture.
   filter/DIG, sets LSB (USB/LSB buttons flip it inside RTTY), TX filter
   >= 2800, DIG, LIVE off; refused under Winlink / WSJT-X TX; refuses VK,
   replay, LIVE, DIG-off while on; off restores (SSB on the band's
-  sideband). NARROW = 500 Hz with PBT = (mark+shift/2) - 250 by the
+  sideband). NARROW = 500 Hz for shifts up to
+  200, else shift + 500 (`Settings::narrowHz()`, re-applied when the shift
+  changes, 2026-12-26), with PBT = (mark+shift/2) - width/2 by the
   console's passband model — the nominal low-cut is unreadable, so the
   PBT slider trims it. Logging via `logFromContext` with mode RTTY.
   Calls in "CQ ... DE X" / "N8EM DE X" go to the band map as kind 'R'
@@ -565,6 +568,15 @@ QRN spike gate, measured on a live lightning night's own capture.
   another continent qualifies (`QtcDialog::setCallCheck`, the deck
   supplies cty). F7 QTC?, F8 QRV. PRAC stays CW-only. Never send from a
   headless test: pacat into the SignaLink trips its VOX.
+- **Stew Perry** (`STEW-PERRY`, 2026-12-27): 160 m CW, grid exchange, no
+  RST, 1 point + 1 per full 500 km between 4-character square centers
+  (`gridPoints`), no mults, 14 h. The sponsor's 2x low-power / 4x QRP is
+  theirs to add (we can't know the other man's power). A field with
+  `verify = "grid"` shows QRZ's square as a gray hint, Enter in the empty
+  box accepts it (never a filled-in value; none for portable calls or in
+  practice), amber when it isn't a grid or differs from QRZ. A definition's
+  `sentExchDefault = "{GRID}"` seeds the station's own square. The rules give
+  no sample Cabrillo line; the log upload is untried.
 - **One current QSO** (`src/log/QsoContext.h`, 2026-10-19): the station
   being worked — call, handle, name, QTH, grid, RST sent/received — held
   once and shared by the LOG and CW windows, so a call or report typed in
@@ -617,6 +629,10 @@ QRN spike gate, measured on a live lightning night's own capture.
   front panel on SUB, the Orion ignores *RMM (main mode); keep its focus on
   MAIN. That focus has NO CAT command (swept ?K A-Z and every top-level
   query).
+
+- **Right-click menus**: a QMenu whose parent has a stylesheet inherits the
+  light text but keeps the desktop's white background. Give each one
+  `setStyleSheet(CSS_MENU)` (`src/ui/Theme.h`).
 
 ## Hard rules
 

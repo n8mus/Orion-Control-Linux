@@ -40,6 +40,9 @@ The title bar shows which version you are running.
 - **FT8 is a switch**: on brings up WSJT-X and GridTracker2, off closes
   them. Off now waits while GridTracker2 is installing an update, so its
   password box stays up.
+- **Stew Perry Topband** in the contest deck, scored by distance. The other
+  station's QRZ grid shows in gray; Enter accepts it.
+- **RTTY NARROW** now fits wide shifts (425 and 850 Hz) too.
 - **FILTER box** in the sidebar: one-click filter widths for each mode, and
   CENTER to zero the passband tuning.
 - **0-beat tune bar** for CW and RTTY, in the CW, contest and RTTY decks.
