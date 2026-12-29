@@ -76,6 +76,8 @@ private:
     QProcess* rec_ = nullptr;
     QProcess* play_ = nullptr;
     VoiceChain chain_;
+    PeakGuard guard_;
+    void setCeiling(const VoiceEqSettings& s);
     QByteArray carry_;                             // partial sample bytes
     std::vector<float> buf_;
     bool muted_ = false;

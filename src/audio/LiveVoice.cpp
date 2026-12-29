@@ -100,6 +100,8 @@ bool LiveVoice::start(const QString& sourceNode, const QString& sinkNode,
     stopping_ = false;
     carry_.clear();
     chain_.prepare(kRate, s, s.comp.makeupDb);
+    guard_.prepare(kRate);
+    setCeiling(s);
     const QStringList pin = pinned
         ? QStringList{"--property=node.dont-reconnect=true",
                       "--property=node.dont-fallback=true"} : QStringList{};
@@ -163,6 +165,11 @@ double LiveVoice::backlogMs() const {
 
 void LiveVoice::setSettings(const VoiceEqSettings& s) {
     chain_.configure(s, s.comp.makeupDb);
+    setCeiling(s);
+}
+
+void LiveVoice::setCeiling(const VoiceEqSettings& s) {
+    guard_.setCeilingDb(s.limit.on ? s.limit.ceilingDb : 0.f);
 }
 
 void LiveVoice::onCaptured() {
@@ -181,7 +188,10 @@ void LiveVoice::onCaptured() {
     carry_.remove(0, qsizetype(take) * 2);
     inPeakDb_ = 20.f * std::log10(std::max(pk, 1e-6f));
     if (radeTx_) { onCapturedRade(take); return; }
-    for (int o = 0; o < take; o += kBlock) chain_.process(buf_.data() + o, kBlock);
+    for (int o = 0; o < take; o += kBlock) {
+        chain_.process(buf_.data() + o, kBlock);
+        guard_.process(buf_.data() + o, kBlock);
+    }
     // Write block by block, dropping whole 10 ms blocks while the queue is
     // over target — quiet ones only, unless it is far over.
     float opk = 0.f;

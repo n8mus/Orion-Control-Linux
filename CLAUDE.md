@@ -645,8 +645,9 @@ QRN spike gate, measured on a live lightning night's own capture.
   Typed CW = `OmniKeyer` (`*C2K`, 3 characters in the radio at most) with a
   computer sidetone (`CwSidetone`). TRIP on: the MIC slider is LINE-IN gain.
   **LIVE** there = the computer mic (Setup → Voice keyer mic) streamed on MOX
-  through the voice EQ & dynamics (`LiveVoice` -> null sink TRIP_voice, unity
-  gain in `TripAudio`); own level `radio/liveNetLevel`, remembered (`radio/liveNet`),
+  through the voice EQ & dynamics (`LiveVoice` -> null sink TRIP_voice, -2 dB
+  in `TripAudio`; `PeakGuard` after the chain holds word onsets the ported final
+  limiter lets through); own level `radio/liveNetLevel`, remembered (`radio/liveNet`),
   steps aside for FT8 / RTTY / Winlink and comes back. A stream with line-in 0
   is silence, so VK and off-air replay set it too. The TRIP capture is pinned:
   PipeWire swaps a missing device for the default mic.

@@ -60,7 +60,9 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
         const QString dig = st.value(key::radioTripSourceDigital).toString().trimmed();
         const bool digital = !dig.isEmpty() && source.trimmed() == dig;
         const bool leveled = source.trimmed() == QString(kVoiceSink) + ".monitor";
-        gain_ = digital || leveled ? 1.0f
+        // The chain's -1 dBFS ceiling lands on packetize()'s 0.7 knee, so
+        // finished voice never goes into the soft clipper.
+        gain_ = digital ? 1.0f : leveled ? 0.785f
                         : std::pow(10.0f, std::clamp(st.value("radio/tripGainDb", 12.0).toFloat(),
                                                      -20.0f, 30.0f) / 20.0f);
     }

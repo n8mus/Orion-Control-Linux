@@ -57,7 +57,7 @@ QString VoiceEqSettings::slotName(int i) {
 
 QStringList VoiceEqSettings::presetNames() {
     return {"Flat", "SSB voice", "Wide SSB", "DX punch (2.4 kHz)",
-            "ESSB smooth", "Shure 444", "Heil PR40"};
+            "ESSB smooth", "Shure 444", "Heil PR40", "Clean voice"};
 }
 
 // SSB voice: the usual broadcast-voice moves for a dynamic mic on SSB —
@@ -187,6 +187,14 @@ VoiceEqSettings VoiceEqSettings::preset(Preset p) {
     case Preset::WideSsb:
         s.comp.ratio = 2.5f;
         s.comp.thresholdDb = -22.f;
+        break;
+    case Preset::CleanVoice:                       // natural, never pushed
+        s.gate.thresholdDb = -48.f;                // under quiet speech
+        s.gate.floorDb = -10.f;
+        s.comp.thresholdDb = -20.f;
+        s.comp.ratio = 2.5f;
+        s.comp.releaseMs = 200.f;
+        s.comp.makeupDb = 4.f;
         break;
     default:                                       // SSB voice, Shure 444
         break;
@@ -459,6 +467,40 @@ void VoiceChain::reset() {
     deess_.reset();
     comp_.reset();
     limit_.reset();
+}
+
+void PeakGuard::prepare(int rate) {
+    len_ = size_t(std::max(1, rate / 500));        // 2 ms
+    x_.assign(len_, 0.f);
+    min_.assign(len_, 1.f);
+    need_.assign(len_, 1.f);
+    pos_ = 0;
+    sum_ = double(len_);
+    hold_ = 1.f;
+    rel_ = 1.f - std::exp(-1.f / (0.060f * float(rate)));
+}
+
+void PeakGuard::setCeilingDb(float db) {
+    ceil_ = std::pow(10.f, std::min(db, 0.f) / 20.f);
+}
+
+// Gain = moving average over 2 ms of the lowest gain needed in the last
+// 2 ms, on audio delayed by the same: every average that touches a peak is
+// made only of values that already allow for it. The slow way back up keeps
+// it from following each cycle of a low voice.
+void PeakGuard::process(float* x, int n) {
+    if (x_.empty()) return;
+    for (int i = 0; i < n; ++i) {
+        const float a = std::fabs(x[i]);
+        x_[pos_] = x[i];
+        need_[pos_] = a > ceil_ ? ceil_ / a : 1.f;
+        const float m = *std::min_element(need_.begin(), need_.end());
+        hold_ = std::min(m, hold_ + rel_ * (1.f - hold_));
+        sum_ += double(hold_) - double(min_[pos_]);
+        min_[pos_] = hold_;
+        pos_ = (pos_ + 1) % len_;                  // now the oldest sample
+        x[i] = std::clamp(x_[pos_] * float(sum_ / double(len_)), -ceil_, ceil_);
+    }
 }
 
 // Offline level stage for processed messages (a ttc addition, not

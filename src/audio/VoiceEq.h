@@ -84,7 +84,8 @@ struct VoiceEqSettings {
     // HeilPr40 is fitted to the PR40's published on-axis response — on a
     // near-flat RE20/RE320 it lays the PR40's colour over the voice.
     enum class Preset { Flat = 0, SsbVoice = 1, WideSsb = 2, DxPunch = 3,
-                        EssbSmooth = 4, Shure444 = 5, HeilPr40 = 6 };
+                        EssbSmooth = 4, Shure444 = 5, HeilPr40 = 6,
+                        CleanVoice = 7 };       // light EQ, light compression
     static QStringList presetNames();
     static VoiceEqSettings preset(Preset p);
 
@@ -154,6 +155,22 @@ private:
     ClientDeEss deess_;
     ClientComp comp_;
     ClientFinalLimiter limit_;
+};
+
+// Live look-ahead brickwall (a ttc addition), after the chain: the ported
+// final limiter needs ~0.5 ms to react, so the first cycle of a loud word
+// got past it by up to 5 dB (measured on the operator's own takes) and was
+// clipped on the way to the radio. 2 ms late, and nothing passes the ceiling.
+class PeakGuard {
+public:
+    void prepare(int rate);
+    void setCeilingDb(float db);
+    void process(float* mono, int n);
+private:
+    std::vector<float> x_, min_, need_;            // rings of len_ samples
+    size_t len_ = 96, pos_ = 0;
+    double sum_ = 96;
+    float ceil_ = 0.891f, hold_ = 1.f, rel_ = 0.f;
 };
 
 // What a render did, for the operator: the compressor's work shows up as

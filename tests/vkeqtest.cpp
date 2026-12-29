@@ -372,6 +372,31 @@ int main(int argc, char** argv) {
               "dynamics round-trip through JSON");
     }
 
+    {
+        // Live peak guard: a sudden loud word never passes the ceiling, in
+        // odd block sizes too; anything under the ceiling is only delayed.
+        PeakGuard g;
+        g.prepare(48000);
+        g.setCeilingDb(-1.f);
+        std::vector<float> x(48000), y;
+        for (int i = 0; i < 48000; ++i)
+            x[size_t(i)] = (i < 24000 ? 0.3f : 2.0f) * std::sin(2.f * float(M_PI) * 300.f * float(i) / 48000.f);
+        y = x;
+        for (int i = 0; i < 48000;) { const int n = std::min(48000 - i, 1 + i % 479); g.process(y.data() + i, n); i += n; }
+        float pk = 0.f, diff = 0.f;
+        for (float v : y) pk = std::max(pk, std::fabs(v));
+        for (int i = 95; i < 23900; ++i) diff = std::max(diff, std::fabs(y[size_t(i)] - x[size_t(i - 95)]));
+        // Steady loud tone: turned down whole, not clipped (3rd harmonic).
+        const auto amp = [&](float hz) {
+            double a = 0, b = 0;
+            for (int i = 28800; i < 48000; ++i) { const double t = 2 * M_PI * hz * i / 48000.0; a += y[size_t(i)] * std::cos(t); b += y[size_t(i)] * std::sin(t); }
+            return std::hypot(a, b);
+        };
+        const double h3 = 20 * std::log10(amp(900) / amp(300));
+        printf("  peak guard: peak %.3f (ceiling 0.891), quiet part off by %.5f, 3rd harmonic %.0f dB\n", pk, diff, h3);
+        check(pk <= 0.8914f && diff < 1e-4f && h3 < -35, "live peak guard holds the ceiling without clipping");
+    }
+
     if (fails == 0) printf("vkeqtest: all checks passed\n");
     return fails ? 1 : 0;
 }
