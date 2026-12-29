@@ -97,6 +97,15 @@ static QString findNode(const char* kind, const QString& match) {
     return {};
 }
 
+bool ClipDeck::ensureNullSink(const QString& name) {
+    QProcess p;
+    p.start("pactl", {"list", "short", "sinks"});
+    if (!p.waitForFinished(3000)) return false;
+    if (QString::fromUtf8(p.readAllStandardOutput()).contains("\t" + name + "\t")) return true;
+    return QProcess::execute("pactl", {"load-module", "module-null-sink",
+                                       "sink_name=" + name}) == 0;
+}
+
 QString ClipDeck::findSink(const QString& match)   { return findNode("sinks", match); }
 QString ClipDeck::findSource(const QString& match) { return findNode("sources", match); }
 

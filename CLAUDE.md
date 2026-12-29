@@ -644,6 +644,11 @@ QRN spike gate, measured on a live lightning night's own capture.
   Keyer choice is its own there (`cw/keyerNet`, falls back to `cw/keyer`).
   Typed CW = `OmniKeyer` (`*C2K`, 3 characters in the radio at most) with a
   computer sidetone (`CwSidetone`). TRIP on: the MIC slider is LINE-IN gain.
+  **LIVE** there = the computer mic (Setup → Voice keyer mic) streamed on MOX,
+  raw, no EQ rack; own level `radio/liveNetLevel`, remembered (`radio/liveNet`),
+  steps aside for FT8 / RTTY / Winlink and comes back. A stream with line-in 0
+  is silence, so VK and off-air replay set it too. The TRIP capture is pinned:
+  PipeWire swaps a missing device for the default mic.
   SDR ▾ → TX audio (remote) → **Remote FT8**: null sinks RIP_digital /
   TRIP_digital and a separate WSJT-X instance "Omni-Remote" (its .ini is
   seeded once from WSJT-X.ini). That copy is `pinned` (`PcmPipe`): without it

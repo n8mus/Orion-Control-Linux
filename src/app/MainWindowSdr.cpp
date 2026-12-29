@@ -222,49 +222,34 @@ void MainWindow::setupRadioMenu() {
             });
         }
         // TX audio source for remote transmit (TRIP): what the radio sends
-        // over the air when keyed in Ethernet mode. Off = no streamed TX
-        // audio (keying alone = dead air over Ethernet). Mic / Digital pick
-        // the capture node from settings (station-specific, seeded in the
-        // conf) so no PipeWire node names live in the binary. tripSource is
-        // read live on each key, and so is on/off.
+        // when the console keys it over Ethernet. Read live on each key.
         auto* txMenu = sdrMenu_->addMenu("TX audio (remote)");
         auto* txGroup = new QActionGroup(this);
         txGroup->setExclusive(true);
-        struct TxSrc { const char* label; const char* srcKey; };
-        static constexpr TxSrc kTxSrc[] = {
-            {"Off  (no streamed TX audio)", nullptr},
-            {"Microphone",                  "radio/tripSourceMic"},
-            {"Digital  (WSJT-X / fldigi)",  "radio/tripSourceDigital"},
+        enum { TxRadio, TxMic, TxDigital };
+        const auto txNow = [this] {
+            return liveNet_ ? TxMic
+                   : QSettings().value(key::radioTripAudio, false).toBool() ? TxDigital : TxRadio;
         };
-        {
-            QSettings s;
-            const bool tripOn = s.value(key::radioTripAudio, false).toBool();
-            const QString curSrc = s.value(key::radioTripSource).toString();
-            for (const TxSrc& t : kTxSrc) {
-                auto* act = txGroup->addAction(txMenu->addAction(t.label));
-                act->setCheckable(true);
-                if (!t.srcKey)
-                    act->setChecked(!tripOn);
-                else
-                    act->setChecked(tripOn
-                                    && curSrc == s.value(t.srcKey).toString());
-                connect(act, &QAction::triggered, this, [this, t] {
-                    QSettings s;
-                    if (!t.srcKey) {
-                        s.setValue(key::radioTripAudio, false);
-                        statusBar()->showMessage(
-                            "TX audio: off (from the next key)", 6000);
-                        return;
-                    }
-                    const QString node = s.value(t.srcKey).toString();
-                    s.setValue(key::radioTripSource, node);
-                    s.setValue(key::radioTripAudio, true);
-                    statusBar()->showMessage(
-                        QString("TX audio: %1 (from the next key)")
-                            .arg(QString(t.label).section("  ", 0, 0)),
-                        6000);
-                });
-            }
+        const std::pair<const char*, int> kTxSrc[] = {
+            {"The radio's own inputs  (front mic, SignaLink)", TxRadio},
+            {"Computer mic  (same as LIVE)", TxMic},
+            {"Digital  (fldigi over the network)", TxDigital}};
+        for (const auto& [label, what] : kTxSrc) {
+            auto* act = txGroup->addAction(txMenu->addAction(label));
+            act->setCheckable(true);
+            connect(txMenu, &QMenu::aboutToShow, act,
+                    [act, txNow, w = what] { act->setChecked(txNow() == w); });
+            connect(act, &QAction::triggered, this, [this, w = what] {
+                if (w == TxMic) { userLive(true); return; }
+                if (liveMic_ || QSettings().value(key::radioLiveNet, false).toBool())
+                    userLive(false);
+                setTripAudio(w == TxDigital,
+                             QSettings().value(key::radioTripSourceDigital).toString());
+                statusBar()->showMessage(
+                    w == TxDigital ? "TX audio: digital, from the next key"
+                                   : "TX audio: the radio's own inputs, from the next key", 6000);
+            });
         }
         txMenu->addSeparator();
         auto* digAct = txMenu->addAction("Remote FT8  (WSJT-X over the network, no SignaLink)");

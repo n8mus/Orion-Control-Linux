@@ -776,6 +776,7 @@ void MainWindow::gateControls() {
 }
 
 void MainWindow::finishLayout() {
+    setupNetLive();
     // First run on a new station: open the setup dialog once the window is
     // up (alpha testers must point the console at THEIR hardware — the
     // settings defaults are this station's). Completing it stamps
@@ -865,6 +866,7 @@ MainWindow::~MainWindow() {
     if (dvrTxPlayback_) {
         radio_->setPtt(false);                   // never leave the rig keyed
         if (dvrAutoDig_) setDigitalMode(false);  // nor on line-in with mic parked
+        endDvrTrip();
     }
     radio_->leaveRadio();                        // Omni: speaker on, streams off
     if (pttDigSwap_) {                           // quit while CAT was keying

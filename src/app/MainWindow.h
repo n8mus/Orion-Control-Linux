@@ -583,6 +583,17 @@ private:
     QLabel* wlLabel_ = nullptr;
     QProcess* ardop_ = nullptr;
     bool liveMic_ = false;
+    // LIVE over Ethernet (Omni VII): the computer mic is the TRIP stream, the
+    // radio levels it with its LINE-IN gain (the MIC slider drives that).
+    void setupNetLive();
+    void setNetLive(bool on, const QString& mic = QString());
+    void userLive(bool on);                    // his choice: remembered
+    void setTripAudio(bool on, const QString& source = QString());
+    void endDvrTrip();
+    int  netLiveLevel() const;
+    bool onNet() const { return radioDevUsed_.startsWith("udp:"); }
+    bool liveNet_ = false;
+    QTimer* netLiveBack_ = nullptr;            // LIVE returns once FT8 etc. is over
     bool liveOwnsLineIn_ = false;              // LIVE turned DIG on (restore)
     // FreeDV RADE transmit (AUDIO ▾): LIVE in RADE mode; MOX-off waits for
     // the end-of-over to play out before PTT drops.
@@ -621,6 +632,8 @@ private:
     bool dvrTxPlayback_ = false;       // this playback keyed the radio (drop PTT)
     bool dvrAutoDig_ = false;          // we engaged line-in for it (restore voice)
     QString dvrTripSrcSave_;           // remote clip: operator's TRIP source to restore
+    bool dvrTripSave_ = false;         // ... and whether TRIP was on
+    bool dvrTripSwap_ = false;
     int antBand_ = -1;                 // last band seen; changes re-query *C1V
     QString dvrLastRx_;                // newest off-air take this session
     QString dvrJustRecorded_;          // take to peak-normalize when it lands

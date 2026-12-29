@@ -280,6 +280,8 @@ TxBar::TxBar(QWidget* parent) : QWidget(parent) {
         "    voice EQ & dynamics into the SignaLink; the radio switches\n"
         "    to its rear line input (DIG lights). Key with your own PTT.\n"
         "    Needs the SignaLink's PTT jumper OUT.\n"
+        "    Omni VII over Ethernet: it goes over the network instead, as is,\n"
+        "    whenever you press MOX; MIC sets its level.\n"
         "click again:  front mic and your voice settings come back\n"
         "right-click:  the EQ & dynamics window");
     cur->addWidget(liveBtn_);

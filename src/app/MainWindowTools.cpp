@@ -1267,14 +1267,8 @@ bool MainWindow::setRemoteDigital(bool on) {
         return true;
     }
     if (!qEnvironmentVariableIsSet("TTC_SELFTEST")) {
-        QProcess p;
-        p.start("pactl", {"list", "short", "sinks"});
-        p.waitForFinished(2000);
-        const QString have = QString::fromUtf8(p.readAllStandardOutput());
         for (const char* n : {"RIP_digital", "TRIP_digital"})
-            if (!have.contains(QString("\t%1\t").arg(n))
-                && QProcess::execute("pactl", {"load-module", "module-null-sink",
-                                               QString("sink_name=%1").arg(n)}) != 0) {
+            if (!ClipDeck::ensureNullSink(n)) {
                 digSink_.clear();
                 statusBar()->showMessage("Remote FT8: could not make the virtual sound device", 15000);
                 return false;

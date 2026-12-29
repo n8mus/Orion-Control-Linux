@@ -84,20 +84,31 @@ void MainWindow::dvrPlayOverAir(const QString& wav, int slot) {
     if (radioDevUsed_.startsWith("udp:")) {
         // Remote: an Ethernet-keyed radio takes its TX audio ONLY from the
         // TRIP stream — no SignaLink anywhere in the path. Play the clip
-        // into the TRIP_digital sink and point the TRIP capture at its
+        // into the digital null sink (TRIP_digital) and point the TRIP capture at its
         // monitor for this playback (TripAudio re-reads tripSource at every
         // key, so this is live); dvrStopped restores the operator's source.
         QSettings s;
+        QString node = s.value(key::radioTripSourceDigital).toString().trimmed();
+        if (!node.endsWith(".monitor")) node = QStringLiteral("TRIP_digital.monitor");
+        const QString sink = node.chopped(8);
+        if (!ClipDeck::ensureNullSink(sink)) {
+            statusBar()->showMessage("VK: could not make the virtual sound device " + sink, 8000);
+            return;
+        }
         dvrTripSrcSave_ = s.value(key::radioTripSource).toString();
-        s.setValue(key::radioTripSource, "TRIP_digital.monitor");
+        dvrTripSave_ = s.value(key::radioTripAudio, false).toBool();
+        dvrTripSwap_ = true;
+        s.setValue(key::radioTripSource, node);
+        s.setValue(key::radioTripAudio, true);     // or the key takes the front mic
+        radio_->setAuxInputGain(netLiveLevel());   // the stream's level
         dvrAutoDig_ = false;                       // no line-in gain dance
         dvrTxPlayback_ = true;
         radio_->setPtt(true);                      // TRIP starts on the monitor
         txBar_->showDvrPlaying(slot, true);
-        QTimer::singleShot(300, this, [this, wav] {
+        QTimer::singleShot(300, this, [this, wav, sink] {
             if (!dvrTxPlayback_) return;           // aborted while arming
-            if (!dvr_->play(wav, QStringLiteral("TRIP_digital"))) {
-                statusBar()->showMessage("VK: could not play into TRIP_digital, un-keyed");
+            if (!dvr_->play(wav, sink)) {
+                statusBar()->showMessage("VK: could not play into " + sink + ", un-keyed");
                 dvrStopped();                      // never sit keyed on dead air
             }
         });                                        // finished() -> dvrStopped
@@ -136,10 +147,7 @@ void MainWindow::dvrStopped() {
                 dvrAutoDig_ = false;
                 setDigitalMode(false);             // voice mic/proc come back
             }
-            if (!dvrTripSrcSave_.isEmpty()) {      // remote clip: mic back on TRIP
-                QSettings().setValue(key::radioTripSource, dvrTripSrcSave_);
-                dvrTripSrcSave_.clear();
-            }
+            endDvrTrip();                          // remote clip: his TX audio back
         });
     }
     // A fresh take gets peak-normalized on the way in: the radio's line out
@@ -518,14 +526,7 @@ bool MainWindow::playVoiceSlot(int slot) {
             "message").arg(slot + 1));
         return false;
     }
-    if (radioDevUsed_.startsWith("udp:")) {
-        if (!QSettings().value(key::radioTripAudio, false).toBool()) {
-            statusBar()->showMessage(
-                "VK: turn on TX audio first (SDR ▸ TX audio ▸ Mic or "
-                "Digital) — the keyed radio takes the Ethernet stream");
-            return false;
-        }
-    } else if (radioSink_.isEmpty()) {
+    if (!onNet() && radioSink_.isEmpty()) {        // Ethernet: over the stream
         statusBar()->showMessage(
             "DVR: radio sound device (SignaLink) not found");
         return false;
@@ -1337,7 +1338,7 @@ void MainWindow::applyTxProfile(int slot) {
         return;
     }
     radio_->setSpeechProc(proc);
-    radio_->setMicGain(mic);
+    if (!liveNet_) radio_->setMicGain(mic);         // LIVE keeps its own level
     txBar_->showSpeechProc(proc);
     txBar_->showMicGain(mic);
     statusBar()->showMessage(QString("TX profile %1: bw %2 Hz  proc %3  mic %4  pwr %5")
@@ -1801,9 +1802,13 @@ void MainWindow::setLiveMic(bool on) {
             txBar_->showLiveMic(false);
             statusBar()->showMessage("LIVE MIC: " + why, 10000);
         };
-        if (radioDevUsed_.startsWith("udp:"))
-            return refuse("not on the Ethernet (remote) connection yet — the "
-                          "radio takes TX audio from the network there");
+        if (onNet()) {
+            QString why;
+            const QString mic = vkMicSource(&why);
+            if (mic.isEmpty()) return refuse(why);
+            setNetLive(true, mic);
+            return;
+        }
         if (radioSink_.isEmpty())
             return refuse("radio sound device (SignaLink) not found");
         QString why;
@@ -1833,6 +1838,9 @@ void MainWindow::setLiveMic(bool on) {
             QString("LIVE MIC on: %1 -> EQ & dynamics -> SignaLink; radio on its "
                     "rear line input (DIG). Key with your PTT.")
                 .arg(ClipDeck::sourceLabel(mic)), 10000);
+    } else if (liveNet_) {
+        setNetLive(false);
+        if (netLiveBack_) netLiveBack_->start();   // FT8 / RTTY took it: back after
     } else {
         if (radeTxOn_) {                           // RADE rides LIVE: it goes too
             radeTxOn_ = radeOwnsLive_ = false;
@@ -1851,6 +1859,90 @@ void MainWindow::setLiveMic(bool on) {
     }
 }
 
+// ---- LIVE over Ethernet -----------------------------------------------------
+// MOX streams the computer mic instead of using the radio's mic jack. The
+// Omni levels a stream with its line-in gain, not its mic gain, so LIVE has
+// its own remembered level and the MIC slider moves that one while it is lit.
+int MainWindow::netLiveLevel() const {
+    return std::clamp(QSettings().value(key::radioLiveNetLevel, 25).toInt(), 0, 100);
+}
+
+// The TX audio choice, also while a CAT key or a clip has it swapped out: then
+// it goes into what will be put back.
+void MainWindow::setTripAudio(bool on, const QString& source) {
+    if (pttDigSwap_) {
+        pttTripSave_ = on;
+        if (on) pttSrcSave_ = source;
+        return;
+    }
+    if (dvrTripSwap_) {
+        dvrTripSave_ = on;
+        if (on) dvrTripSrcSave_ = source;
+        return;
+    }
+    QSettings s;
+    s.setValue(key::radioTripAudio, on);
+    if (on) s.setValue(key::radioTripSource, source);
+}
+
+void MainWindow::endDvrTrip() {
+    if (!dvrTripSwap_) return;
+    dvrTripSwap_ = false;
+    QSettings s;
+    s.setValue(key::radioTripSource, dvrTripSrcSave_);
+    s.setValue(key::radioTripAudio, dvrTripSave_);
+    if (!liveNet_) radio_->setAuxInputGain(digital_ ? 100 : 0);
+}
+
+void MainWindow::setNetLive(bool on, const QString& mic) {
+    setTripAudio(on, mic);
+    liveMic_ = liveNet_ = on;
+    txBar_->showLiveMic(on);
+    if (on) {
+        radio_->setAuxInputGain(netLiveLevel());
+        txBar_->showMicGain(netLiveLevel());
+        statusBar()->showMessage(
+            QString("LIVE: %1 goes on the air with MOX. MIC sets its level.")
+                .arg(ClipDeck::sourceLabel(mic)), 10000);
+    } else {
+        radio_->setAuxInputGain(0);                // voice: line-in off, as DIG off
+        radio_->setMicGain(lastMicGain_);
+        txBar_->showMicGain(lastMicGain_);
+        statusBar()->showMessage("LIVE off: MOX uses the radio's own mic", 6000);
+    }
+}
+
+// LIVE button and the TX audio menu. Over Ethernet the choice is remembered.
+void MainWindow::userLive(bool on) {
+    setLiveMic(on);
+    if (!onNet()) return;
+    if (!on && netLiveBack_) netLiveBack_->stop();
+    QSettings().setValue(key::radioLiveNet, liveMic_);
+}
+
+void MainWindow::setupNetLive() {
+    if (!onNet()) return;
+    // Start on the radio's own inputs: LIVE switches this itself, and a
+    // Digital pick left from last time would make MOX send silence.
+    QSettings().setValue(key::radioTripAudio, false);
+    // LIVE lit last time, or put out by FT8 / RTTY / Winlink: light it again
+    // as soon as nothing else has the transmit audio.
+    netLiveBack_ = new QTimer(this);
+    netLiveBack_->setInterval(1000);
+    connect(netLiveBack_, &QTimer::timeout, this, [this] {
+        if (liveMic_ || !QSettings().value(key::radioLiveNet, false).toBool()) {
+            netLiveBack_->stop();
+            return;
+        }
+        if (digital_ || rttyMode_ || fdvMode_ || winlinkActive_ || wsjtxAlive()
+            || ft8Latched_ || radioTx_ || tuning_ || dvrTxPlayback_ || pttDigSwap_)
+            return;
+        netLiveBack_->stop();                      // one try: a missing mic says so
+        setLiveMic(true);
+    });
+    netLiveBack_->start();
+}
+
 // AUDIO ▾ → FreeDV RADE transmit: LIVE's mic -> SignaLink path, but the
 // mic is RADE-encoded (RadeTx) instead of voice-processed. Turns LIVE on
 // if it was off (and off again with it). Never on at start-up.
@@ -1860,6 +1952,7 @@ void MainWindow::setRadeTx(bool on) {
         if (radeTxAct_) { const QSignalBlocker b(radeTxAct_); radeTxAct_->setChecked(false); }
         statusBar()->showMessage("RADE TX: " + why, 10000);
     };
+    if (on && onNet()) return undo("needs the SignaLink, not the Ethernet connection");
     if (on) {
         const bool wasLive = liveMic_;
         if (!liveMic_) setLiveMic(true);

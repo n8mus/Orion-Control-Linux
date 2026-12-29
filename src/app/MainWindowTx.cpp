@@ -177,7 +177,11 @@ void MainWindow::setupTxBar() {
     connect(txBar_, &TxBar::txPowerChanged, this,
             [this](int p) { radio_->setTxPower(p); });
     connect(txBar_, &TxBar::micGainChanged, this,
-            [this](int p) { radio_->setMicGain(p); });
+            [this](int p) {
+                if (!liveNet_) { radio_->setMicGain(p); return; }
+                QSettings().setValue(key::radioLiveNetLevel, p);
+                radio_->setAuxInputGain(p);        // the stream's level
+            });
     connect(audioPanel_, &AudioPanel::monitorChanged, this,
             [this](int p) { radio_->setMonitor(p); });
     connect(txBar_, &TxBar::txFilterChanged, this, [this](int hz) {
@@ -335,15 +339,7 @@ void MainWindow::setupDvr() {
             statusBar()->showMessage("DVR: nothing recorded yet");
             return;
         }
-        // Over-air: remote rides TRIP (needs TX audio enabled — the keyed
-        // radio only accepts the Ethernet stream); serial rides the SignaLink.
-        if (overAir && radioDevUsed_.startsWith("udp:")
-            && !QSettings().value(key::radioTripAudio, false).toBool()) {
-            statusBar()->showMessage(
-                "DVR: turn on TX audio first (SDR ▸ TX audio ▸ Mic or "
-                "Digital) — over-air clips ride the Ethernet stream");
-            return;
-        }
+        // Over-air: remote rides the Ethernet stream; serial the SignaLink.
         if (overAir && !radioDevUsed_.startsWith("udp:")
             && radioSink_.isEmpty()) {
             statusBar()->showMessage("DVR: radio sound device (SignaLink) not found");
@@ -389,7 +385,7 @@ void MainWindow::setupDvr() {
             statusBar()->showMessage("LIVE refused: RTTY owns the SignaLink — leave RTTY for voice", 6000);
             return;
         }
-        setLiveMic(on);
+        userLive(on);
     });
     connect(txBar_, &TxBar::liveMicMenuRequested, this, &MainWindow::showVoiceEq);
     connect(txBar_, &TxBar::vkPreviewClicked, this, [this, dvrBusy](int slot) {
@@ -474,6 +470,8 @@ void MainWindow::setupTxReports() {
         txBar_->showTxPower(p);
     });
     connect(radio_, &RadioController::micGainReported, this, [this](int p) {
+        if (pttDigSwap_ || dvrTripSwap_) return;   // the stream's level, not his mic
+        if (liveNet_) { txBar_->showMicGain(p); return; }
         txBar_->showMicGain(p);
         micNow_ = p;
         // Learn the voice mic setting — but never learn 0: mic 0 is the
@@ -525,12 +523,14 @@ void MainWindow::setupTxReports() {
         QSettings s;
         const QString dig = s.value(key::radioTripSourceDigital).toString();
         const bool trip = s.value(key::radioTripAudio, false).toBool();
-        if (on && !pttDigSwap_ && radioDevUsed_.startsWith("udp:")
-            && (trip || !digSink_.isEmpty()) && !dig.isEmpty()) {
+        if (on && !pttDigSwap_ && onNet() && (trip || !digSink_.isEmpty())) {
             pttSrcSave_ = s.value(key::radioTripSource).toString();
             pttTripSave_ = trip;
-            s.setValue(key::radioTripSource, dig);
-            s.setValue(key::radioTripAudio, true);
+            // LIVE is the mic for MOX: a program keying over CAT plays into
+            // the SignaLink unless remote FT8 gave it a network path.
+            const bool net = !dig.isEmpty() && (!digSink_.isEmpty() || !liveNet_);
+            if (net) s.setValue(key::radioTripSource, dig);
+            s.setValue(key::radioTripAudio, net);
             pttDigSwap_ = true;
         }
         radio_->setPtt(on);

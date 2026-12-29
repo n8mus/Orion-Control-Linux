@@ -82,7 +82,11 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
     QStringList args{"--format=s16le", "--rate=7013", "--channels=1",
                      "--latency-msec=20"};
     const QString src = source.trimmed();
-    if (!src.isEmpty()) args << "-d" << src;
+    // Pinned: with the named device gone PipeWire hands over the default mic
+    // instead (test-found) and the room would go on the air.
+    if (!src.isEmpty()) args << "-d" << src
+                             << "--property=node.dont-reconnect=true"
+                             << "--property=node.dont-fallback=true";
     connect(rec_, &QProcess::readyReadStandardOutput, this,
             &TripAudio::onCapture);
     rec_->start("parec", args);

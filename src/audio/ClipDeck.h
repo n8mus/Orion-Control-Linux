@@ -28,6 +28,8 @@ public:
 
     // First sink/source whose node name contains `match` (case-insensitive,
     // .monitor sources excluded); empty if none. Shells out to pactl once.
+    // A PipeWire null sink of this name, made if it isn't there.
+    static bool ensureNullSink(const QString& name);
     static QString findSink(const QString& match);
     static QString findSource(const QString& match);
     // First capture device that is NOT `avoid` (USB devices preferred) — the
