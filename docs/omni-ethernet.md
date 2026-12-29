@@ -70,8 +70,9 @@ nothing, and with RIP stopped they went deaf when SPKR was lit.
 
 - 8-bit samples at 7013 Hz to the audio port, keyed with `*T 04 03`.
 - Voice gets +12 dB (`radio/tripGainDb`) and a soft limiter before the
-  8-bit conversion; capture is low-passed at 0.45 x 7013 Hz, so the stream
-  tops out near 3.15 kHz whatever the radio's TX filter says. WSJT-X audio
+  8-bit conversion. Captured at 14026 Hz and halved with our own steep filter:
+  flat to 3.25 kHz, gone at 3.5 (the format's limit) whatever the radio's TX
+  filter says; PipeWire's resampler was 4 dB down at 3.0 kHz. WSJT-X audio
   goes at unity.
 - Devices are picked by name (SDR > TX audio (remote)): microphone,
   digital (WSJT-X) source, where receive audio plays. A named device that

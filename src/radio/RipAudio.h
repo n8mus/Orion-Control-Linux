@@ -2,6 +2,8 @@
 #pragma once
 #include <QObject>
 #include <functional>
+#include <QByteArray>
+#include <QElapsedTimer>
 #include <QProcess>
 
 class QUdpSocket;
@@ -70,6 +72,12 @@ private:
     QUdpSocket* sock_ = nullptr;
     QTimer* keepalive_ = nullptr;
     QProcess* player_ = nullptr;
+    // Cushion: ~120 ms is collected before playback starts (and again if it
+    // ran dry), so a late packet or a busy moment is not heard as a skip.
+    void play(const QByteArray& pcm);
+    QByteArray hold_;                    // collecting; empty once playing
+    QElapsedTimer playClock_;            // since playback began (invalid = collecting)
+    qint64 played_ = 0;                  // samples handed over since then
     quint32 host_ = 0;
     quint16 audioPort_ = 0;
     quint16 passcode_ = 0;

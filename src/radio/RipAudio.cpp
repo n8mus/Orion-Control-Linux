@@ -72,6 +72,8 @@ void RipAudio::pause() {
 }
 
 void RipAudio::stopPlayer() {
+    hold_.clear();
+    playClock_.invalidate();
     if (!player_) return;                     // let the player go idle/close
     player_->closeWriteChannel();
     player_->terminate();
@@ -89,6 +91,29 @@ void RipAudio::resume() {
     if (!sock_ || !keepalive_) return;
     sendEnable(true);                         // re-arm RIP immediately
     keepalive_->start();
+}
+
+// Watched live 2026-12-29: after every un-key the player started on the first
+// packet, and the next second or two had holes of 12-23 ms until it had
+// fallen far enough behind to ride out the jitter.
+void RipAudio::play(const QByteArray& pcm) {
+    constexpr qint64 kRate = 7013, kCushion = kRate * 120 / 1000, kMost = kRate * 450 / 1000;
+    if (playClock_.isValid()) {
+        const qint64 left = played_ - playClock_.elapsed() * kRate / 1000;
+        if (left > 0) {
+            if (left > kMost) return;             // a burst: don't fall further behind
+            player_->write(pcm);
+            played_ += pcm.size() / 2;
+            return;
+        }
+        playClock_.invalidate();                  // ran dry: collect again
+    }
+    hold_ += pcm;
+    if (hold_.size() / 2 < kCushion) return;
+    player_->write(hold_);
+    played_ = hold_.size() / 2;
+    hold_.clear();
+    playClock_.start();
 }
 
 void RipAudio::sendEnable(bool on) {
@@ -164,7 +189,7 @@ void RipAudio::onDatagram() {
             dst[2 * i] = char(v & 0xff);
             dst[2 * i + 1] = char((v >> 8) & 0xff);
         }
-        player_->write(pcm);
+        play(pcm);
     }
 }
 

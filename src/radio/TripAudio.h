@@ -4,6 +4,7 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QProcess>
+#include <vector>
 
 class QUdpSocket;
 class QTimer;
@@ -52,13 +53,16 @@ public:
 
 private:
     void onCapture();
+    void decimate(const QByteArray& pcm);   // 14026 Hz s16 -> 7013 Hz into acc_
     void drain();                        // paced packet emission
 
     QUdpSocket* sock_ = nullptr;
     QProcess* rec_ = nullptr;
     QTimer* pacer_ = nullptr;            // clocks packets out at the audio rate
     QElapsedTimer clock_;                // real-time reference for pacing
-    QByteArray acc_;                     // s16 capture accumulator
+    QByteArray acc_;                     // s16 at the stream's rate, to send
+    QByteArray half_;                    // odd byte between capture reads
+    std::vector<float> taps_, hist_;     // the 2:1 filter and its input
     quint32 host_ = 0;
     quint16 audioPort_ = 0;
     quint8 counter_ = 0;

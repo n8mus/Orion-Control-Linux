@@ -85,7 +85,8 @@ struct VoiceEqSettings {
     // near-flat RE20/RE320 it lays the PR40's colour over the voice.
     enum class Preset { Flat = 0, SsbVoice = 1, WideSsb = 2, DxPunch = 3,
                         EssbSmooth = 4, Shure444 = 5, HeilPr40 = 6,
-                        CleanVoice = 7 };       // light EQ, light compression
+                        CleanVoice = 7,         // light EQ, light compression
+                        CleanPunch = 8 };       // same EQ, ~5 dB more average power
     static QStringList presetNames();
     static VoiceEqSettings preset(Preset p);
 

@@ -57,7 +57,8 @@ QString VoiceEqSettings::slotName(int i) {
 
 QStringList VoiceEqSettings::presetNames() {
     return {"Flat", "SSB voice", "Wide SSB", "DX punch (2.4 kHz)",
-            "ESSB smooth", "Shure 444", "Heil PR40", "Clean voice"};
+            "ESSB smooth", "Shure 444", "Heil PR40", "Clean voice",
+            "Clean punch"};
 }
 
 // SSB voice: the usual broadcast-voice moves for a dynamic mic on SSB —
@@ -195,6 +196,14 @@ VoiceEqSettings VoiceEqSettings::preset(Preset p) {
         s.comp.ratio = 2.5f;
         s.comp.releaseMs = 200.f;
         s.comp.makeupDb = 4.f;
+        break;
+    case Preset::CleanPunch:                       // measured on real takes: +5..6 dB
+        s.gate.thresholdDb = -48.f;                // average, peaks held 2 dB
+        s.gate.floorDb = -15.f;
+        s.comp.thresholdDb = -30.f;
+        s.comp.ratio = 3.f;
+        s.comp.attackMs = 5.f;
+        s.comp.makeupDb = 16.f;
         break;
     default:                                       // SSB voice, Shure 444
         break;

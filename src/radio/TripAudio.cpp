@@ -13,6 +13,11 @@
 namespace {
 constexpr int kSampleRate = 7013;
 constexpr int kSamplesPerPkt = 128;
+// Captured at twice the stream's rate and halved here with a steep filter:
+// PipeWire's own resampler to 7013 Hz is 4 dB down at 3.0 kHz and 24 at 3.3
+// (measured 2026-12-29), where the format itself reaches 3.5.
+constexpr int kTaps = 255;                       // 9 ms delay
+constexpr double kCutHz = 3390.0;                // -6 dB; flat to 3.25 kHz
 }
 
 namespace ttc {
@@ -67,7 +72,22 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
                                                      -20.0f, 30.0f) / 20.0f);
     }
     acc_.clear();
+    half_.clear();
     pkts_ = 0;
+    if (taps_.empty()) {
+        taps_.resize(kTaps);
+        double sum = 0;
+        for (int i = 0; i < kTaps; ++i) {        // Blackman-windowed sinc
+            const double t = i - (kTaps - 1) / 2.0, w = 2 * M_PI * i / (kTaps - 1);
+            const double fc = kCutHz / (2.0 * kSampleRate);
+            const double h = (t == 0 ? 2 * fc : std::sin(2 * M_PI * fc * t) / (M_PI * t))
+                             * (0.42 - 0.5 * std::cos(w) + 0.08 * std::cos(2 * w));
+            taps_[size_t(i)] = float(h);
+            sum += h;
+        }
+        for (float& t : taps_) t = float(t / sum);
+    }
+    hist_.assign(kTaps - 1, 0.f);
     sock_ = new QUdpSocket(this);
     // Symmetric ports, same rule as RIP/command: bind the audio port locally.
     if (!sock_->bind(QHostAddress::AnyIPv4, audioPort_)) {
@@ -83,7 +103,7 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
     // the pulse layer reads them at unity — same family as the native
     // playback wedge. --latency-msec keeps the chunks small; the pacer
     // below smooths whatever jitter remains.
-    QStringList args{"--format=s16le", "--rate=7013", "--channels=1",
+    QStringList args{"--format=s16le", "--rate=14026", "--channels=1",
                      "--latency-msec=20"};
     const QString src = source.trimmed();
     // Pinned: with the named device gone PipeWire hands over the default mic
@@ -134,9 +154,27 @@ void TripAudio::stop() {
                 static_cast<unsigned long long>(pkts_));
 }
 
+void TripAudio::decimate(const QByteArray& pcm) {
+    half_ += pcm;
+    const auto* s = reinterpret_cast<const uchar*>(half_.constData());
+    const qsizetype n = half_.size() / 2;
+    for (qsizetype i = 0; i < n; ++i)
+        hist_.push_back(float(int16_t(s[2 * i] | (s[2 * i + 1] << 8))));
+    half_.remove(0, n * 2);
+    size_t at = 0;
+    for (; at + kTaps <= hist_.size(); at += 2) {
+        float y = 0.f;
+        for (size_t k = 0; k < kTaps; ++k) y += hist_[at + k] * taps_[k];
+        const auto v = int16_t(std::clamp(int(std::lround(y)), -32768, 32767));
+        acc_.append(char(v & 0xff));
+        acc_.append(char((v >> 8) & 0xff));
+    }
+    hist_.erase(hist_.begin(), hist_.begin() + qsizetype(at));
+}
+
 void TripAudio::onCapture() {
     if (!rec_) return;
-    acc_ += rec_->readAllStandardOutput();       // buffer only; drain() sends
+    decimate(rec_->readAllStandardOutput());     // buffer only; drain() sends
     // Cap latency: if capture ran ahead (bursty delivery), don't let the
     // backlog grow past ~0.5 s of audio — drop oldest whole packets.
     const int cap = kSampleRate * 2 / 2;         // 0.5 s of s16 mono
