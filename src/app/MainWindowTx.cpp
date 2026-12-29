@@ -517,8 +517,29 @@ void MainWindow::setupTxReports() {
 
     // rigctld PTT (WSJT-X / fldigi keying through :4532). The 't' reply
     // tracks the radio's true T/R state via the metering replies.
-    connect(&rigctld_, &RigctldServer::pttRequested, this,
-            [this](bool on) { radio_->setPtt(on); });
+    // Over Ethernet with TX audio on, CAT keying streams the Digital device
+    // (WSJT-X's output) rather than the mic MOX uses; the mic choice comes
+    // back at un-key, the same swap the DVR makes. With the Remote FT8 menu
+    // tick the stream is on for CAT keying whatever TX audio says.
+    connect(&rigctld_, &RigctldServer::pttRequested, this, [this](bool on) {
+        QSettings s;
+        const QString dig = s.value(key::radioTripSourceDigital).toString();
+        const bool trip = s.value(key::radioTripAudio, false).toBool();
+        if (on && !pttDigSwap_ && radioDevUsed_.startsWith("udp:")
+            && (trip || !digSink_.isEmpty()) && !dig.isEmpty()) {
+            pttSrcSave_ = s.value(key::radioTripSource).toString();
+            pttTripSave_ = trip;
+            s.setValue(key::radioTripSource, dig);
+            s.setValue(key::radioTripAudio, true);
+            pttDigSwap_ = true;
+        }
+        radio_->setPtt(on);
+        if (!on && pttDigSwap_) {
+            s.setValue(key::radioTripSource, pttSrcSave_);
+            s.setValue(key::radioTripAudio, pttTripSave_);
+            pttDigSwap_ = false;
+        }
+    });
 }
 
 void MainWindow::setupWattmeter() {

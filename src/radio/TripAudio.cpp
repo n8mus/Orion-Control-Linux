@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "radio/TripAudio.h"
+#include "util/Keys.h"
 
 #include <QHostAddress>
+#include <QSettings>
 #include <QTimer>
 #include <QUdpSocket>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace {
@@ -19,12 +23,27 @@ TripAudio::TripAudio(QObject* parent) : QObject(parent) {
 
 TripAudio::~TripAudio() { stop(); }
 
-QByteArray TripAudio::packetize(quint8& counter, const char* s16le) {
+// 8 bits leave no room to waste: the stream used to be the s16's high byte
+// as captured, and a computer mic at a normal Windows level peaked near
+// -16 dBFS with speech at -35 -- ~39 of the 256 levels, quantization noise
+// riding every word. Lowering the radio's line-in gain only made that
+// quieter ("still driven hard at 27"; measured 2026-12-18). So the stream
+// is brought up to the 8-bit range here (radio/tripGainDb, default +12 dB)
+// and the radio's line-in gain sets the drive, as it does for digital.
+QByteArray TripAudio::packetize(quint8& counter, const char* s16le, float gain) {
     QByteArray p;
     p.reserve(1 + 128);
     p.append(char(counter++));                   // wraps at 256
-    for (int i = 0; i < 128; ++i)
-        p.append(s16le[2 * i + 1]);              // high byte = signed 8-bit
+    const auto* s = reinterpret_cast<const uchar*>(s16le);
+    for (int i = 0; i < 128; ++i) {
+        const int16_t v = int16_t(s[2 * i] | (s[2 * i + 1] << 8));
+        float x = float(v) / 32768.0f * gain;
+        // Soft knee above 0.7 (-3 dBFS): transparent below, no hard
+        // 8-bit clipping on a loud syllable.
+        const float a = std::fabs(x);
+        if (a > 0.7f) x = std::copysign(0.7f + 0.3f * std::tanh((a - 0.7f) / 0.3f), x);
+        p.append(char(std::clamp(int(std::lround(x * 127.0f)), -127, 127)));
+    }
     return p;
 }
 
@@ -33,6 +52,16 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
     host_ = host;
     audioPort_ = quint16(cmdPort + 4);
     counter_ = 0;
+    {
+        // Voice only. Digital audio (WSJT-X / fldigi through the cable) is
+        // already leveled by its program and a limiter would splatter it.
+        QSettings st;
+        const QString dig = st.value(key::radioTripSourceDigital).toString().trimmed();
+        const bool digital = !dig.isEmpty() && source.trimmed() == dig;
+        gain_ = digital ? 1.0f
+                        : std::pow(10.0f, std::clamp(st.value("radio/tripGainDb", 12.0).toFloat(),
+                                                     -20.0f, 30.0f) / 20.0f);
+    }
     acc_.clear();
     pkts_ = 0;
     sock_ = new QUdpSocket(this);
@@ -126,7 +155,7 @@ void TripAudio::drain() {
         quint64(ns * kSampleRate / (qint64(kSamplesPerPkt) * 1000000000LL));
     int guard = 0;                               // cap catch-up per tick
     while (paced_ < due && acc_.size() >= 256 && guard++ < 3) {
-        const QByteArray pkt = packetize(counter_, acc_.constData());
+        const QByteArray pkt = packetize(counter_, acc_.constData(), gain_);
         sock_->writeDatagram(pkt, QHostAddress(host_), audioPort_);
         acc_.remove(0, 256);
         ++paced_;

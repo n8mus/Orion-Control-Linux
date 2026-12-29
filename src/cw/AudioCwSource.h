@@ -74,6 +74,15 @@ public:
     // back), which makes PipeWire recreate the node; the stream follows.
     void fixCapture();
 
+    // The radio's Ethernet receive stream (Omni VII RIP) as this ear instead
+    // of the sound card: with the Omni's speaker muted (SPKR dark) nothing
+    // reaches the SignaLink, so the reader, the RTTY tap and the tune bar
+    // take the stream the computer is playing. A running ear stays running
+    // across setFeed(); feedPcm() is s16le mono at rateHz, resampled to
+    // 48 kHz here.
+    void setFeed(bool on);
+    void feedPcm(const QByteArray& s16, int rateHz);
+
 signals:
     void statusChanged(const QString& text);
     // The capture is on `actual` instead of `wanted` (node names), or back
@@ -98,6 +107,11 @@ private:
     QString wantDev_;
     int wrongState_ = -1;                  // -1 unknown, 0 ok, 1 wrong
     void checkCapture();
+    void resetPipeline();
+    bool feed_ = false;                    // ear = the radio's Ethernet stream
+    bool feedRunning_ = false;             // started while on the stream
+    float feedHist_[4] = {};               // the resampler's last four samples
+    double feedPos_ = 0.0;                 // where the next output falls
     QByteArray carry_;                     // odd trailing byte between reads
     std::vector<std::complex<float>> buf_;
     std::function<void(const float*, int)> rawTap_;

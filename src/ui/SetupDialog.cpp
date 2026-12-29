@@ -2,6 +2,7 @@
 #include "ui/Theme.h"
 #include "ui/SetupDialog.h"
 
+#include <QMessageBox>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -830,6 +831,20 @@ void SetupDialog::testKeyer() {
 }
 
 void SetupDialog::accept() {
+    // Remote with no address saved a blank radio/device: the console then
+    // came up with no radio at all and said nothing useful (2026-12-22).
+    if (activeProfile() == "remote") {
+        const QString a = radioDev_->currentText().trimmed();
+        if (a.isEmpty() || a == "udp:" || !a.startsWith("udp:", Qt::CaseInsensitive)
+            || a.mid(4).section(':', 0, 0).isEmpty()) {
+            QMessageBox::warning(this, "Station setup",
+                "Remote (Ethernet) needs the radio's IP address, for example\n"
+                "udp:192.168.2.123:49152 (the address set in the Omni VII's own\n"
+                "network menu; 49152 is its usual port).");
+            radioDev_->setFocus();
+            return;
+        }
+    }
     QSettings s;
     s.setValue(key::stationCallsign, call_->text().trimmed().toUpper());
     s.setValue(key::stationGrid, grid_->text().trimmed());

@@ -103,6 +103,7 @@ senders and weak-signal cases are the hard set.
 | `lptest` | LP-100A wattmeter frame decode (pure parser, no hardware) | — |
 | `pmtest` | PowerMaster wattmeter frame decode + CRC (pure parser, no hardware) | — |
 | `smithtest` | renders a stored antenna+band sweep to PNG for eyeballing (`QT_QPA_PLATFORM=offscreen ./smithtest <swr.json> <band> <out.png> [ant]`, ant defaults to unlabeled; also loads a pre-antenna file) | — |
+| `keyertest` | radio keyers without a radio: OrionKeyer timing, OmniKeyer (`?C2K` calibration, 3-character cushion, STOP, backspace, stray readings) and the computer sidetone's Morse rendering | — |
 | `cwmacrotest` | plain-language CW macros (`src/cw/CwMacros`): the `[his call]` fields, the old `%mc`/`%c` spellings, a typo left visible, the missing-field report the CW window refuses to key on, and `QsoContext`'s no-echo rule | — |
 | `wktest` | WinKeyer wire format against a pty it drives itself — every timing command asserted against the K1EL WK3 manual's own worked examples, plus range clamping. Never touches `/dev/cwkeyer` | — |
 | `dsstest` | AetherSDR's own DssRenderer test (`tests/dsstest.cpp` = their dss_renderer_test): frequency frames, reprojection, overhang coverage, history | — |
@@ -629,6 +630,24 @@ QRN spike gate, measured on a live lightning night's own capture.
   front panel on SUB, the Orion ignores *RMM (main mode); keep its focus on
   MAIN. That focus has NO CAT command (swept ?K A-Z and every top-level
   query).
+
+- **Omni VII over Ethernet** (2026-12-29, moved from the Windows version;
+  protocol notes in `docs/omni-ethernet.md`): keying is OnePlug's frame, `*T 0C 03`
+  (radio's own inputs) or `*T 04 03` (TRIP stream) sent 3x to the AUDIO port
+  (CMD + 2) every 2 s (`keyNet`); `*T 04 00` on the command port never keys.
+  TUNE = FM carrier through `setTuneKey`. **SPKR** button (Omni only): lit =
+  radio's speaker, dark = the computer's RIP stream; slider A is the volume of
+  what is heard. Turning the radio's AF knob un-mutes its speaker, so
+  `spkrWatch_` asks `?C2O`/`?U` twice a second and re-sends the choice. SPKR
+  dark: CW reader / RTTY / tune bar take the stream (`AudioCwSource::setFeed`).
+  Typed CW = `OmniKeyer` (`*C2K`, 3 characters in the radio at most) with a
+  computer sidetone (`CwSidetone`). TRIP on: the MIC slider is LINE-IN gain.
+  SDR ▾ → TX audio (remote) → **Remote FT8**: null sinks RIP_digital /
+  TRIP_digital and a separate WSJT-X instance "Omni-Remote" (its .ini is
+  seeded once from WSJT-X.ini). That copy is `pinned` (`PcmPipe`): without it
+  PipeWire moves an orphaned stream to the speakers. `leaveRadio()` on exit:
+  unkey, streams + keyer off, speaker on. A silent radio on an Intel 82579LM
+  port may be the port itself: another card (Realtek) answered at once.
 
 - **Right-click menus**: a QMenu whose parent has a stylesheet inherits the
   light text but keeps the desktop's white background. Give each one

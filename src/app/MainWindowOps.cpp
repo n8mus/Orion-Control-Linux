@@ -69,7 +69,7 @@ void MainWindow::startManualTune() {
     if (txBar_->ampMode()) level = std::min(level, txBar_->ampLimit());
     radio_->setTxPower(level);
     if (rigMode_ != Mode::FM) radio_->setMode(Rx::Main, Mode::FM);
-    radio_->setPtt(true);
+    radio_->setTuneKey(true);
     tuneTimeout_->start();
     statusBar()->showMessage(
         QString("TUNE: %1 W carrier — click again to stop (auto-stop 15 s)").arg(level));
@@ -96,7 +96,10 @@ void MainWindow::dvrPlayOverAir(const QString& wav, int slot) {
         txBar_->showDvrPlaying(slot, true);
         QTimer::singleShot(300, this, [this, wav] {
             if (!dvrTxPlayback_) return;           // aborted while arming
-            dvr_->play(wav, QStringLiteral("TRIP_digital"));
+            if (!dvr_->play(wav, QStringLiteral("TRIP_digital"))) {
+                statusBar()->showMessage("VK: could not play into TRIP_digital, un-keyed");
+                dvrStopped();                      // never sit keyed on dead air
+            }
         });                                        // finished() -> dvrStopped
         return;
     }
@@ -108,8 +111,9 @@ void MainWindow::dvrPlayOverAir(const QString& wav, int slot) {
     txBar_->showDvrPlaying(slot, true);
     QTimer::singleShot(300, this, [this, wav] {
         if (!dvrTxPlayback_) return;               // aborted while arming
-        dvr_->play(wav, radioSink_);               // a start failure lands in
-    });                                            // finished() -> dvrStopped
+        if (!dvr_->play(wav, radioSink_))          // a refused device
+            dvrStopped();                          // un-keys at once
+    });                                            // else finished() -> dvrStopped
 }
 
 // The clip deck went idle — a take or playback ended on its own or by a
@@ -550,7 +554,7 @@ void MainWindow::stopManualTune() {
     if (!tuning_) return;
     tuning_ = false;
     tuneTimeout_->stop();
-    radio_->setPtt(false);                          // drop the carrier FIRST
+    radio_->setTuneKey(false);                      // drop the carrier FIRST
     if (preTuneMode_ != Mode::FM) applyMode(preTuneMode_);
     radio_->setTxPower(preTunePwr_);
     txBar_->showTxPower(preTunePwr_);

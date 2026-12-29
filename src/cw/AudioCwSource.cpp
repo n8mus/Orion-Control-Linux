@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -38,12 +39,63 @@ AudioCwSource::~AudioCwSource() {
     }
 }
 
+void AudioCwSource::resetPipeline() {
+    carry_.clear();
+    nrFill_ = 0;
+    steadyHz_ = notchHz_ = -1.0;
+    steadyN_ = notchGoneN_ = 0;
+    if (nrSt_) { rnnoise_destroy(nrSt_); nrSt_ = nullptr; }
+}
+
+void AudioCwSource::setFeed(bool on) {
+    if (on == feed_) return;
+    const bool was = running();
+    if (was) stop();
+    feed_ = on;
+    if (was) start();
+}
+
+// Catmull-Rom up to 48 kHz. The stream tops out near 3.5 kHz, so its images
+// start above everything the readers listen to.
+void AudioCwSource::feedPcm(const QByteArray& s16, int rateHz) {
+    if (!feed_ || !feedRunning_ || rateHz <= 0) return;
+    const auto* in = reinterpret_cast<const int16_t*>(s16.constData());
+    const int n = int(s16.size() / 2);
+    const double step = rateHz / 48000.0;
+    std::vector<int16_t> out;
+    out.reserve(size_t(n / step) + 8);
+    float* h = feedHist_;
+    for (int i = 0; i < n; ++i) {
+        h[0] = h[1]; h[1] = h[2]; h[2] = h[3]; h[3] = in[i];
+        for (; feedPos_ < 1.0; feedPos_ += step) {
+            const float t = float(feedPos_);
+            const float v = h[1] + 0.5f * t * (h[2] - h[0]
+                + t * (2 * h[0] - 5 * h[1] + 4 * h[2] - h[3]
+                + t * (3 * (h[1] - h[2]) + h[3] - h[0])));
+            out.push_back(int16_t(std::clamp(std::lround(v), -32768L, 32767L)));
+        }
+        feedPos_ -= 1.0;
+    }
+    if (!out.empty())
+        processPcm(QByteArray(reinterpret_cast<const char*>(out.data()),
+                              qsizetype(out.size() * 2)));
+}
+
 bool AudioCwSource::running() const {
+    if (feed_) return feedRunning_;
     return proc_ && proc_->state() != QProcess::NotRunning;
 }
 
 void AudioCwSource::start() {
     if (running()) return;
+    if (feed_) {
+        resetPipeline();
+        std::fill(std::begin(feedHist_), std::end(feedHist_), 0.0f);
+        feedPos_ = 0.0;
+        feedRunning_ = true;
+        emit statusChanged("RADIO audio: the radio's Ethernet stream");
+        return;
+    }
     const QString dev =
         QSettings().value(key::cwAudioDev, kDefaultDev).toString();
     if (!proc_) {
@@ -61,11 +113,7 @@ void AudioCwSource::start() {
                             "device in cw/audioDev").arg(code));
         });
     }
-    carry_.clear();
-    nrFill_ = 0;
-    steadyHz_ = notchHz_ = -1.0;
-    steadyN_ = notchGoneN_ = 0;
-    if (nrSt_) { rnnoise_destroy(nrSt_); nrSt_ = nullptr; }
+    resetPipeline();
     proc_->start("parec",
                  {"--device=" + dev, "--format=s16le", "--rate=48000",
                   "--channels=1", "--latency-msec=60"});
@@ -86,8 +134,12 @@ void AudioCwSource::stop() {
     if (wrongState_ == 1) emit captureOk();      // nothing capturing: no warning
     wrongState_ = -1;
     if (!running()) return;
-    proc_->kill();
-    proc_->waitForFinished(500);
+    if (feed_) {
+        feedRunning_ = false;
+    } else {
+        proc_->kill();
+        proc_->waitForFinished(500);
+    }
     carry_.clear();
     pitchBuf_.clear();
     pitchFill_ = 0;
@@ -107,7 +159,7 @@ QJsonArray pactlList(const QString& what) {
 }  // namespace
 
 void AudioCwSource::checkCapture() {
-    if (!running()) return;
+    if (feed_ || !running()) return;
     const qint64 pid = proc_->processId();
     int srcIdx = -1;
     for (const QJsonValue& v : pactlList("source-outputs")) {

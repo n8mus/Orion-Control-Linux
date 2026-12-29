@@ -155,9 +155,12 @@ inline constexpr char radioDeviceRemote[] = "radio/deviceRemote";
 inline constexpr char radioDeviceSerial[] = "radio/deviceSerial";
 inline constexpr char radioModel[] = "radio/model";
 inline constexpr char radioNetPasscode[] = "radio/netPasscode";
+inline constexpr char radioRemoteSpeaker[] = "radio/remoteSpeaker";
 inline constexpr char radioRipSink[] = "radio/ripSink";
 inline constexpr char radioRipVolume[] = "radio/ripVolume";
 inline constexpr char radioTripAudio[] = "radio/tripAudio";
+inline constexpr char radioRipDigitalSink[] = "radio/ripDigitalSink";
+inline constexpr char radioTripSourceDigital[] = "radio/tripSourceDigital";
 inline constexpr char radioTripSource[] = "radio/tripSource";
 
 inline constexpr char rotorDevice[] = "rotor/device";

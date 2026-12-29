@@ -31,11 +31,11 @@ bool RipAudio::start(quint32 host, quint16 cmdPort, quint16 passcode) {
         return false;
     }
     connect(sock_, &QUdpSocket::readyRead, this, &RipAudio::onDatagram);
-    sendEnable(true);
+    if (!muted_) sendEnable(true);
     keepalive_ = new QTimer(this);
     keepalive_->setInterval(2000);      // radio drops RIP after 5 s of silence
     connect(keepalive_, &QTimer::timeout, this, [this] { sendEnable(true); });
-    keepalive_->start();
+    if (!muted_) keepalive_->start();
     return true;
 }
 
@@ -77,8 +77,18 @@ void RipAudio::pause() {
     }
 }
 
+void RipAudio::setMuted(bool muted, bool keyed) {
+    muted_ = muted;
+    if (muted) {
+        pause();
+        if (!keyed) sendEnable(false);
+    } else if (!keyed) {
+        resume();                             // keyed: un-key resumes it
+    }
+}
+
 void RipAudio::resume() {
-    if (!sock_ || !keepalive_) return;
+    if (muted_ || !sock_ || !keepalive_) return;
     sendEnable(true);                         // re-arm RIP immediately
     keepalive_->start();
 }
@@ -104,6 +114,13 @@ void RipAudio::onDatagram() {
         sock_->readDatagram(d.data(), d.size());
         if (d.size() <= 12) continue;               // header-only / stray
         ++pkts_;
+        if (muted_) continue;                       // SPKR lit: nothing to play
+        if (tap_) {                                 // decoders: unity gain
+            const int n = d.size() - 12;
+            QByteArray pcm(n * 2, 0);               // s16le = the byte, high
+            for (int i = 0; i < n; ++i) pcm[2 * i + 1] = d[12 + i];
+            tap_(pcm, 7013);
+        }
         if (selftest_) continue;                    // count only, no audio out
         if (!player_) {
             // Playback rides the PULSE layer (pacat -> pipewire-pulse), the

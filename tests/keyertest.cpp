@@ -3,6 +3,8 @@
 // without keying anything. The pacing IS the safety mechanism (the real
 // radio buffers and *TU cannot abort), so it deserves a test that runs
 // on every build rather than an on-air trial.
+#include "cw/CwSidetone.h"
+#include "cw/OmniKeyer.h"
 #include "cw/OrionKeyer.h"
 #include "radio/RadioController.h"
 
@@ -10,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QTimer>
 #include <cstdio>
+#include <cstdlib>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -39,6 +42,45 @@ public:
     QElapsedTimer clock;
     bool keyerOn = false, ptt = false;
     int speed = 0;
+};
+
+// The Omni: a 16-slot type-ahead buffer that keys one character every
+// charMs and answers ?C2K a few ms later, either as free slots (the
+// reference's worked example) or as characters waiting (its table).
+class OmniStub : public RadioController {
+public:
+    explicit OmniStub(bool slotsFree) : slotsFree_(slotsFree) {
+        caps_.catCwKeying = true;
+        caps_.catCwBuffer = true;
+        drain.setInterval(charMs);
+        QObject::connect(&drain, &QTimer::timeout, [this] {
+            if (!buf.empty()) { keyed.push_back(buf.front()); buf.erase(buf.begin()); }
+        });
+        drain.start();
+    }
+    const CapabilityProfile& caps() const override { return caps_; }
+    bool connected() const override { return true; }
+    bool open(const std::string&) override { return true; }
+    void sendCwChar(char c) override {
+        if (int(buf.size()) >= 16) { ++overflow; return; }
+        buf.push_back(c);
+        maxHeld = std::max(maxHeld, int(buf.size()));
+    }
+    void setCwKeyerEnabled(bool on) override { keyerOn = on; ++keyerToggles; }
+    void setCwKeyerSpeed(int wpm) override { speed = wpm; }
+    void queryCwBuffer() override {
+        const int n = int(buf.size());
+        int v = slotsFree_ ? 16 - n : n;
+        if (glitch) { v += glitch; glitch = 0; }   // one stray reading
+        QTimer::singleShot(5, [this, v] { emit cwBufferReported(v); });
+    }
+    CapabilityProfile caps_;
+    QTimer drain;
+    int charMs = 40;
+    std::vector<char> buf, keyed;
+    int maxHeld = 0, overflow = 0, speed = 0, keyerToggles = 0, glitch = 0;
+    bool keyerOn = false;
+    bool slotsFree_;
 };
 
 int failures = 0;
@@ -203,6 +245,135 @@ int main(int argc, char** argv) {
               "SN has no rig character, so falls back to two letters");
         k2.close();
         check(!r2.keyerOn, "close() puts the internal keyer back off");
+    }
+
+    for (bool slotsFree : {true, false}) {
+        std::printf("\nOmniKeyer, ?C2K counting %s:\n",
+                    slotsFree ? "free slots" : "characters waiting");
+        OmniStub r(slotsFree);
+        OmniKeyer k(&r);
+        check(k.open(), "open() succeeds on an Omni over Ethernet");
+        check(r.keyerOn, "open() turns the internal keyer on");
+        k.setSpeed(30);
+        check(r.speed == 30, "speed reaches the radio");
+        pump(100);                                   // calibrate while idle
+        const std::string msg = "CQ CQ DE N8EM N8EM K";
+        k.send(QString::fromStdString(msg));
+        pump(2500);
+        check(std::string(r.keyed.begin(), r.keyed.end()) == msg,
+              "every character keyed, in order, spaces included");
+        check(r.maxHeld <= OmniKeyer::kCushion,
+              "the radio never holds more than the cushion");
+        check(r.overflow == 0, "the 16-slot buffer never overflows");
+
+        r.keyed.clear();
+        k.sendProsign('S', 'K'); k.sendProsign('K', 'N'); k.sendProsign('A', 'R');
+        k.sendProsign('B', 'K');
+        pump(600);
+        check(std::string(r.keyed.begin(), r.keyed.end()) == ">(+BK",
+              "SK KN AR use the Omni's symbols, BK falls back to letters");
+
+        r.keyed.clear();
+        r.drain.setInterval(200);                    // slow: build a backlog
+        k.send(QStringLiteral("THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG"));
+        pump(500);
+        k.stop();
+        const size_t handed = r.keyed.size() + r.buf.size();
+        pump(400);
+        check(handed <= size_t(OmniKeyer::kCushion + 3),
+              "STOP: no more than the cushion was ever handed over");
+        check(r.keyed.size() + r.buf.size() == handed,
+              "STOP: nothing further is handed over after it");
+        k.send(QStringLiteral("~#"));                // nothing sendable
+        pump(100);
+        check(r.keyed.size() + r.buf.size() == handed,
+              "characters off the Omni's table are dropped, not sent");
+        k.close();
+        check(!r.keyerOn, "close() puts the internal keyer back off");
+    }
+
+    {
+        // Live keys: the console keeps all but kCushion letters, and those
+        // it can take back; the ones in the radio it cannot.
+        std::printf("\nOmniKeyer, Live keys backspace:\n");
+        OmniStub r(true);
+        r.drain.setInterval(300);                    // slow: letters wait
+        OmniKeyer k(&r);
+        k.open();
+        pump(100);
+        check(OmniKeyer::kCaps.backspace, "caps claim backspace (Live keys on)");
+        k.send(QStringLiteral("ABCDEFG"));
+        pump(100);
+        const int held = k.heldBack();
+        check(held == 7 - OmniKeyer::kCushion,
+              "heldBack() = what has not gone to the radio");
+        for (int i = 0; i < held; ++i) k.backspace();
+        check(k.heldBack() == 0, "backspace takes those back");
+        k.backspace();                               // one already in the radio
+        pump(2000);
+        check(std::string(r.keyed.begin(), r.keyed.end()) == "ABC",
+              "only the letters in the radio are sent");
+        k.close();
+    }
+
+    {
+        std::printf("\nOmniKeyer, a stray ?C2K reading:\n");
+        OmniStub r(true);
+        OmniKeyer k(&r);
+        k.setSettleMs(600);
+        k.open();
+        pump(100);                                   // calibrate: 16 = empty
+        r.glitch = 1;                                // the radio says 17, once
+        k.send(QStringLiteral("N8EM"));
+        pump(800);
+        check(std::string(r.keyed.begin(), r.keyed.end()) == "N8EM",
+              "one reading above empty is not adopted as the new empty");
+        check(!k.busy(), "...so the send finishes instead of waiting forever");
+
+        // The phantom case itself, as the live console had it: empty
+        // believed one higher than it is. The steady reading corrects it.
+        OmniStub r2(true);
+        OmniKeyer k2(&r2);
+        k2.setSettleMs(600);
+        k2.open();
+        r2.glitch = 1;                               // calibrates on 17
+        pump(100);
+        k2.send(QStringLiteral("CQ"));
+        pump(1500);
+        check(std::string(r2.keyed.begin(), r2.keyed.end()) == "CQ",
+              "a wrong empty still keys everything");
+        check(!k2.busy(), "a reading that stays put is taken as the real empty");
+        k2.close();
+        k.close();
+    }
+
+    {
+        std::printf("\ncomputer sidetone for the Omni:\n");
+        const int rate = 24000, wpm = 20;
+        const double unitSamples = 1.2 / wpm * rate;     // 1440
+        qint64 total = 0;
+        for (QChar c : QStringLiteral("PARIS "))
+            total += CwSidetone::render(c, wpm, 600, rate, 0.5).size() / 2;
+        check(std::llabs(total - qint64(50 * unitSamples)) <= 6,
+              "PARIS plus its word gap is exactly 50 units");
+        const QByteArray e = CwSidetone::render(QLatin1Char('E'), wpm, 600, rate, 0.5);
+        check(e.size() / 2 == qint64(4 * unitSamples),
+              "E is one dit and a three-unit letter gap");
+        check(CwSidetone::render(QLatin1Char('~'), wpm, 600, rate, 0.5).isEmpty(),
+              "a character off the table makes no sound");
+        check(CwSidetone::pattern(QLatin1Char('>')) == "...-.-"
+                  && CwSidetone::pattern(QLatin1Char('(')) == "-.--.",
+              "SK and KN sound as the radio sends them");
+        int peak = 0;
+        for (int i = 0; i + 1 < e.size(); i += 2)
+            peak = std::max(peak, std::abs(int(qint16(quint8(e[i]) | (quint8(e[i + 1]) << 8)))));
+        check(peak > 15000 && peak < 17000, "the level follows the gain (0.5 of full scale)");
+        const int first = std::abs(int(qint16(quint8(e[0]) | (quint8(e[1]) << 8))));
+        check(first < 200, "the tone starts from silence (no click)");
+        check(OmniKeyer::startedSince(6, 2, 3) == 1,
+              "one started: six handed, two after the query, three still held");
+        check(OmniKeyer::startedSince(4, 4, 0) == 0,
+              "nothing counts as started before the radio has heard of it");
     }
 
     std::printf("\n%s\n", failures ? "FAILURES" : "all passed");

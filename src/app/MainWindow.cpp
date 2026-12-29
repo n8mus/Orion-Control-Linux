@@ -716,6 +716,7 @@ void MainWindow::gateControls() {
     // not the receiver count — a single-receiver radio in remote mode still
     // drives power/mic/proc/tune.
     txBar_->setCatTxControlsEnabled(radio_->caps().catTxControls);
+    if (spkrBtn_) spkrBtn_->setEnabled(radio_->caps().remoteSpeaker);
     if (!radio_->caps().dualReceiver) {
         panel_->setReducedCatSet(true);
         volSl_[1]->setEnabled(false);              // one receiver: B has no audio
@@ -724,13 +725,6 @@ void MainWindow::gateControls() {
         audioPanel_->setEnabled(false);            // Orion output routing / monitor
         routing_->setSplitOnly(true);              // ANT + sub rows are Orion-only
 
-        // Omni VII over Ethernet: the dead B row becomes the PC volume —
-        // the computer-side playback level of the RIP receive audio. Two
-        // different jobs side by side: the A slider is the radio's AF (feeds
-        // the 8-bit RIP stream — keep it healthy-high for S/N), this one is
-        // how loud the computer plays it. Gain is applied in-process in
-        // RipAudio; the old B handlers (sub-AF, a no-op on the Omni anyway)
-        // are disconnected first.
         if (radioDevUsed_.startsWith("udp:")) {
             // Re-apply saved TX shaping (EQ tilt + low-end rolloff) once per
             // connect — but only if the operator has ever set them, so an
@@ -772,54 +766,11 @@ void MainWindow::gateControls() {
                                               : ripSink) + ".monitor";
             radioSink_.clear();
 
-            volSl_[1]->disconnect();
-            muteBtn_[1]->disconnect();
-            const int pc = QSettings().value(key::radioRipVolume, 100).toInt();
-            volSl_[1]->setEnabled(true);
-            volLbl_[1]->setEnabled(true);
-            muteBtn_[1]->setEnabled(true);
-            {
-                const QSignalBlocker b(volSl_[1]);
-                volSl_[1]->setValue(pc);
-            }
-            volLbl_[1]->setText(QString::number(pc));
-            vol_[1] = pc;
-            volSl_[1]->setStyleSheet(
-                CSS_SLIDER_MEDIUM("#5dbf7a"));
-            volSl_[1]->setToolTip(
-                "PC volume — how loud the computer plays the radio's RIP\n"
-                "receive audio. The A slider is the radio's AF, which also\n"
-                "feeds the 8-bit stream: keep AF healthy-high for clean\n"
-                "audio and trim your listening level here.");
-            muteBtn_[1]->setToolTip("Mute the computer's RIP audio "
-                                    "(radio AF untouched)");
-            connect(volSl_[1], &QSlider::valueChanged, this, [this](int v) {
-                volLbl_[1]->setText(QString::number(v));
-                vol_[1] = v;
-                if (muted_[1]) {                    // touch = unmute
-                    muted_[1] = false;
-                    const QSignalBlocker b(muteBtn_[1]);
-                    muteBtn_[1]->setChecked(false);
-                }
-                QSettings().setValue(key::radioRipVolume, v);
-                radio_->setRipVolume(v);
-                statusBar()->showMessage(QString("PC volume -> %1").arg(v));
-            });
-            connect(muteBtn_[1], &QToolButton::toggled, this, [this](bool on) {
-                muted_[1] = on;
-                if (on) {
-                    preMute_[1] = vol_[1];
-                    radio_->setRipVolume(0);
-                } else {
-                    radio_->setRipVolume(preMute_[1]);
-                    vol_[1] = preMute_[1];
-                    const QSignalBlocker b(volSl_[1]);
-                    volSl_[1]->setValue(preMute_[1]);
-                    volLbl_[1]->setText(QString::number(preMute_[1]));
-                }
-                statusBar()->showMessage(
-                    QString("PC audio %1").arg(on ? "MUTED" : "unmuted"));
-            });
+            // Slider A (and its MUTE) is the volume of what is being heard:
+            // the radio's AF with SPKR lit, the computer's stream with it
+            // dark (the driver routes it). B stays grey: one receiver.
+            volSl_[0]->setToolTip("Volume of what you are listening to: the radio's\n"
+                                  "speaker with SPKR lit, the computer with it dark.");
         }
     }
 }
@@ -833,6 +784,14 @@ void MainWindow::finishLayout() {
     // (its clean config always looks like a first run).
     if (!QSettings().contains(key::setupDone) && !std::getenv("TTC_SELFTEST"))
         QTimer::singleShot(800, this, &MainWindow::openSetup);
+    else if (radioDevUsed_.trimmed().isEmpty() && !std::getenv("TTC_SELFTEST"))
+        // Set up once, but the radio's port/address is blank: say so and open
+        // the place to fix it, rather than run with every radio control dead.
+        QTimer::singleShot(800, this, [this] {
+            statusBar()->showMessage("No radio port or address is set: enter it in "
+                                     "Station setup, then Save", 60000);
+            openSetup();
+        });
     layout_->finish();                  // restore the saved box arrangement
     // The SOLAR box answers to the DISPLAY tick, not to a saved box state:
     // after finish(), or restoreState() would have the last word.
@@ -906,6 +865,11 @@ MainWindow::~MainWindow() {
     if (dvrTxPlayback_) {
         radio_->setPtt(false);                   // never leave the rig keyed
         if (dvrAutoDig_) setDigitalMode(false);  // nor on line-in with mic parked
+    }
+    radio_->leaveRadio();                        // Omni: speaker on, streams off
+    if (pttDigSwap_) {                           // quit while CAT was keying
+        QSettings().setValue(key::radioTripSource, pttSrcSave_);
+        QSettings().setValue(key::radioTripAudio, pttTripSave_);
     }
     saveBandMemory();                            // remember this band across runs
     if (iqRec_ && iqRec_->active()) iqRec_->stop();  // finalize the file

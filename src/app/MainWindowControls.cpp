@@ -98,6 +98,7 @@ void MainWindow::setupAudio() {
     // moved to the bottom of SDR ▾.
     audioPanel_ = new AudioPanel(this);
     setupEqUi();
+    setupSpeakerUi();
     setupWsjtxUi();
     qApp->installEventFilter(this);          // keyboard PTT (Right Ctrl / Pause)
 

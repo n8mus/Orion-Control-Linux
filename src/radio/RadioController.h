@@ -26,6 +26,11 @@ struct CapabilityProfile {
     bool  catCwControls    = false;  // CW & keyer group (sidetone level/pitch,
                                      // QSK delay, envelope). Orion only.
     bool  catCwKeying      = false;  // can key CW over CAT ("/c"). Orion v3.
+                                     // Omni VII over Ethernet (*C2K).
+    bool  catCwBuffer      = false;  // the radio reports its CW type-ahead
+                                     // buffer (queryCwBuffer). Omni VII.
+    bool  remoteSpeaker    = false;  // SPKR: radio's speaker or the computer
+                                     // (Omni VII over Ethernet only)
 };
 
 // Radio-agnostic control surface + report signals. Drivers override what
@@ -40,6 +45,11 @@ public:
     virtual const CapabilityProfile& caps() const = 0;
     virtual bool connected() const = 0;
     virtual bool open(const std::string& device) = 0;
+
+    // The console is quitting: put back what it changed in the radio for
+    // its own use, so the next program (or the front panel) finds the
+    // radio as it expects. Default: nothing to put back.
+    virtual void leaveRadio() {}
 
     // Tuning / mode / receive filter.
     virtual void setFrequencyHz(Rx, uint64_t) {}
@@ -87,6 +97,9 @@ public:
     virtual void setMonitor(int) {}
     virtual void setTunerEnabled(bool) {}
     virtual void startTune() {}
+    // The TUNE carrier's key (manual tune / SWR sweep). PTT on most radios;
+    // the Omni over Ethernet always takes "audio from the rig itself".
+    virtual void setTuneKey(bool on) { setPtt(on); }
     virtual void queryTxPower() {}
     virtual void queryTxAudio() {}
     virtual void queryTxFilter() {}
@@ -124,6 +137,11 @@ public:
     virtual void sendCwChar(char c) {}
     virtual void setCwKeyerEnabled(bool on) {}
     virtual void setCwKeyerSpeed(int wpm) {}
+    // Omni VII: ask how full the internal keyer's type-ahead buffer is; the
+    // answer comes back as cwBufferReported (raw count: the reference
+    // contradicts itself on slots free vs characters waiting, so OmniKeyer
+    // calibrates it while idle).
+    virtual void queryCwBuffer() {}
 
     // Audio outputs.
     virtual void setAfVolume(Rx, int /*pct*/) {}
@@ -132,6 +150,9 @@ public:
     // the radio's AF: AF feeds the 8-bit stream (keep it healthy-high for
     // S/N), this trims how loud the computer plays it.
     virtual void setRipVolume(int /*pct*/) {}
+    // SPKR: true = the radio's own speaker plays and the computer's stream
+    // stops; false = the computer plays and the speaker is muted.
+    virtual void setRadioSpeaker(bool /*on*/) {}
     virtual void setAudioRouting(char, char, char) {}
     virtual void queryAfVolume(Rx) {}
     virtual void queryAudioRouting() {}
@@ -178,6 +199,11 @@ signals:
     void auxInputGainReported(int pct);
     void monitorReported(int pct);
     void afVolumeReported(Rx rx, int pct);
+    void radioSpeakerReported(bool on);      // the radio's speaker is audible
+    // The radio's receive audio arrives over the network (Omni RIP) and the
+    // speaker is muted: decoders must take rxAudioPcm, not the sound card.
+    void rxAudioViaStream(bool on);
+    void rxAudioPcm(const QByteArray& s16, int rateHz);
     void audioRoutingReported(char left, char right, char speaker);
     void tunerReported(bool on);
     void vfoAssignmentReported(char mainRx, char subRx, char tx);
@@ -193,6 +219,7 @@ signals:
     void cwKeyerSpeedReported(int wpm);      // read-only: the RADIO's keyer,
     void cwKeyerWeightReported(int pct);     // not the WinKeyer's speed pot
     void cwKeyerEnabledReported(bool on);
+    void cwBufferReported(int raw);          // Omni VII ?C2K, see queryCwBuffer
 };
 
 } // namespace ttc

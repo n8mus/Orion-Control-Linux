@@ -7,6 +7,7 @@
 
 #include <QHostAddress>
 #include <QSettings>
+#include <QThread>
 #include <QTimer>
 #include <QUdpSocket>
 #include <algorithm>
@@ -85,6 +86,11 @@ TenTecOmni7::TenTecOmni7(QObject* parent) : RadioController(parent) {
     pttKeepalive_->setInterval(2000);   // radio drops TX after 5 s of silence
     connect(pttKeepalive_, &QTimer::timeout, this,
             [this] { send(QByteArray("*T\x04", 3) + txD0_); });
+
+    netKeyAlive_ = new QTimer(this);
+    netKeyAlive_->setInterval(2000);    // same 5 s limit over Ethernet
+    connect(netKeyAlive_, &QTimer::timeout, this,
+            [this] { sendAudioPort(QByteArray("*T") + keyD1_ + char(0x03)); });
 }
 
 bool TenTecOmni7::open(const std::string& device) {
@@ -117,17 +123,26 @@ bool TenTecOmni7::open(const std::string& device) {
         });
         // RX audio over the same wire (RIP) — the radio's speaker audio
         // into the computer, level following the radio's AF volume.
+        // SPKR lit (radio/remoteSpeaker) = he listens on the radio's own
+        // speaker, so the stream starts silent.
+        const bool spkr =
+            QSettings().value(key::radioRemoteSpeaker, false).toBool();
         if (QSettings().value("radio/ripAudio", true).toBool()) {
             rip_ = new RipAudio(this);
+            rip_->setMuted(spkr, false);
             rip_->start(netAddr_, netPort_, netPass_);
-            rip_->setVolume(QSettings().value(key::radioRipVolume, 100).toInt());
+            ripVol_ = QSettings().value(key::radioRipVolume, 100).toInt();
+            rip_->setVolume(ripVol_);
+            rip_->setTap([this](const QByteArray& p, int rate) { emit rxAudioPcm(p, rate); });
         }
-        // TX audio over Ethernet (TRIP) — created only when explicitly
-        // enabled (default OFF); it streams solely while the rig is keyed,
-        // driven from setPtt. No streaming happens here.
-        if (QSettings().value(key::radioTripAudio, false).toBool())
-            trip_ = new TripAudio(this);
+        // TX audio over Ethernet (TRIP) is built by the first key that wants
+        // it (setPtt); it streams solely while the rig is keyed.
         caps_.catTxControls = true;    // REMOTE mode: power/mic/proc/tune live
+        caps_.remoteSpeaker = rip_ != nullptr;   // SPKR needs both ends
+        caps_.catCwKeying = true;      // typed CW: *C2K into the internal keyer
+        caps_.catCwBuffer = true;      // ?C2K reports its type-ahead buffer
+        caps_.catCwControls = true;    // sidetone/QSK/envelope (*C1Q/L/M/C)
+        send("?C2F");                  // keyer mode A/B, kept when we enable it
         // Remote work: silence the radio's speaker (*C2O, ASCII digit —
         // muted-speaker note in the prog ref says headphones, and therefore
         // the AF chain feeding RIP, are unaffected). The AF slider can then
@@ -135,8 +150,17 @@ bool TenTecOmni7::open(const std::string& device) {
         // radio/muteSpeakerRemote=false opts back into an audible speaker;
         // sent explicitly both ways so toggling the setting takes effect on
         // the next connect.
-        send(QSettings().value("radio/muteSpeakerRemote", true).toBool()
-                 ? QByteArray("*C2O1") : QByteArray("*C2O0"));
+        spkrOn_ = spkr || !QSettings().value("radio/muteSpeakerRemote", true).toBool();
+        QTimer::singleShot(0, this, [this] { emit rxAudioViaStream(listeningOnComputer()); });
+        sendSpeaker();                 // SPKR lights from the radio's answer
+        spkrWatch_ = new QTimer(this);
+        spkrWatch_->setInterval(500);
+        connect(spkrWatch_, &QTimer::timeout, this, [this] {
+            if (pttOn_) return;                          // keyed: leave the link alone
+            send("?C2O");
+            send("?U");
+        });
+        spkrWatch_->start();
         return true;
     }
     return serial_.open(device, 57600, /*hwHandshake=*/true);
@@ -267,33 +291,102 @@ void TenTecOmni7::queryDspLevels(Rx) { send("?K"); }
 // ---- transmitter ------------------------------------------------------------
 
 void TenTecOmni7::setPtt(bool on) {
-    if (on) {
-        // RIP must pause first: its keepalive sends *T with the TX bit clear
-        // (would un-key us) and its inbound audio collides with TRIP on the
-        // half-duplex link — the cause of transmit stutter/dropouts.
-        if (rip_) rip_->pause();
-        // When streaming TX audio over Ethernet, key with the 8-bit TRIP
-        // compression bit set (d0 bit0) and start the capture stream; the
-        // radio then takes its transmit audio from the stream, not the mic.
-        txD0_ = trip_ ? char(0x01) : char(0x00);
-        send(QByteArray("*T\x04", 3) + txD0_);
-        pttKeepalive_->start();        // radio un-keys after 5 s without this
-        if (trip_)
-            trip_->start(netAddr_, netPort_,
-                         QSettings().value(key::radioTripSource).toString());
-    } else {
-        if (trip_) trip_->stop();      // stop streaming before un-keying
-        pttKeepalive_->stop();
-        txD0_ = char(0x00);
-        send(QByteArray("*T") + char(0x00) + char(0x00));
-        if (rip_) rip_->resume();      // RX audio back after un-key
+    if (udp_) {
+        // *T 04 00 on the COMMAND port never keyed this radio (0 W on air).
+        // What does is Ten-Tec OnePlug's frame on the audio port, see
+        // sendAudioPort/keyNet. d1 = 0C: transmit audio from the radio's own
+        // inputs (mic, SignaLink); 04: from the TRIP stream. The setting is
+        // read on every key, so the TX audio menu works live.
+        const bool tripOn = on && QSettings().value(key::radioTripAudio, false).toBool();
+        if (on) {
+            keyNet(true, tripOn ? char(0x04) : char(0x0C));
+            if (tripOn) {
+                if (!trip_) trip_ = new TripAudio(this);
+                trip_->start(netAddr_, netPort_,
+                             QSettings().value(key::radioTripSource).toString());
+            }
+        } else {
+            if (trip_) trip_->stop();          // stop streaming before un-keying
+            keyNet(false, char(0x0C));
+        }
+        return;
     }
+    pttOn_ = on;
+    send(QByteArray("*T") + char(on ? 0x04 : 0x00) + txD0_);
+    if (on) pttKeepalive_->start();            // radio un-keys after 5 s without this
+    else    pttKeepalive_->stop();
+}
+
+void TenTecOmni7::setTuneKey(bool on) {
+    if (!udp_) { setPtt(on); return; }
+    keyNet(on, char(0x0C));                    // a carrier: never the TRIP stream
+}
+
+// Key over Ethernet as OnePlug: *T <d1> 03 to the radio's AUDIO port, again
+// every 2 s; key-up *T 00 03 there plus *T 00 00 on the command port. RIP
+// pauses first: its keepalive (*T 01 02, same port) would un-key us.
+void TenTecOmni7::keyNet(bool on, char d1) {
+    if (on) {
+        if (rip_) rip_->pause();
+        pttOn_ = true;
+        keyD1_ = d1;
+        sendAudioPort(QByteArray("*T") + d1 + char(0x03));
+        netKeyAlive_->start();
+    } else {
+        netKeyAlive_->stop();
+        sendAudioPort(QByteArray("*T\x00\x03", 4));
+        send(QByteArray("*T\x00\x00", 4));
+        pttOn_ = false;
+        if (rip_) rip_->resume();
+    }
+}
+
+void TenTecOmni7::sendAudioPort(const QByteArray& payload) {
+    if (trace_) {
+        fprintf(stderr, "[omni->audio]");
+        for (char c : payload) fprintf(stderr, " %02x", static_cast<unsigned char>(c));
+        fprintf(stderr, "\n");
+    }
+    QByteArray d;
+    d.append(char(netPass_ >> 8));
+    d.append(char(netPass_ & 0xff));
+    d.append(payload);
+    d.append('\r');
+    for (int i = 0; i < 3; ++i)                // OnePlug sends each *T 3 times
+        udp_->writeDatagram(d, QHostAddress(netAddr_), quint16(netPort_ + 2));
+}
+
+// Quitting over Ethernet: leave the radio the way another computer, the
+// SignaLink or the operator at the front panel expects it. UDP has no
+// session to close, but a speaker left muted made the next program deaf.
+// No acknowledgement either, so the last words are said twice.
+void TenTecOmni7::leaveRadio() {
+    if (!udp_) return;
+    spkrWatch_->stop();
+    if (pttOn_) setPtt(false);
+    if (rip_) rip_->stop();
+    if (c2f_ >= 0 && (c2f_ & 0x04)) setCwKeyerEnabled(false);
+    send("*C2O0");
+    QThread::msleep(250);
+    sendAudioPort(QByteArray("*T\x00\x00", 4));
+    send("*C2O0");
+    QThread::msleep(250);
 }
 
 void TenTecOmni7::setTxPower(int pct)     { send(QByteArray("*C1X") + char(clampi(pct, 0, 100) * 127 / 100)); }
 void TenTecOmni7::queryTxPower()          { send("?C1X"); }
-void TenTecOmni7::setMicGain(int pct)     { send(QByteArray("*C1D") + char(clampi(pct, 0, 100) * 127 / 100)); }
-void TenTecOmni7::queryMicGain()          { send("?C1D"); }
+// Over Ethernet with TX audio streamed (TRIP), the radio sets the level of
+// the streamed audio with its LINE-IN gain (*C1E), not its mic gain — live
+// 2026-12-18: the computer mic went silent after FT8 handed back "mic 47,
+// line-in 0", and came back with line-in 100 / mic 0. So the MIC slider
+// drives line-in there, and shows it.
+bool TenTecOmni7::micViaStream() const {
+    return udp_ && QSettings().value(key::radioTripAudio, false).toBool();
+}
+void TenTecOmni7::setMicGain(int pct) {
+    send(QByteArray(micViaStream() ? "*C1E" : "*C1D") + char(clampi(pct, 0, 100) * 127 / 100));
+}
+void TenTecOmni7::queryMicGain()          { send(micViaStream() ? "?C1E" : "?C1D"); }
 void TenTecOmni7::setSpeechProc(int l)    { send(QByteArray("*C1F") + char(clampi(l, 0, 9) * 127 / 9)); }
 void TenTecOmni7::querySpeechProc()       { send("?C1F"); }
 void TenTecOmni7::setAuxInputGain(int p)  { send(QByteArray("*C1E") + char(clampi(p, 0, 100) * 127 / 100)); }
@@ -306,6 +399,65 @@ void TenTecOmni7::setTxRolloff(int hz)    { send(QByteArray("*C1J") + char(clamp
 void TenTecOmni7::setAntenna(int sel)     { send(QByteArray("*C1V") + char(clampi(sel, 0, 3))); }
 void TenTecOmni7::queryAntenna()          { send("?C1V"); }
 void TenTecOmni7::setTunerEnabled(bool o) { send(QByteArray("*C1P") + char(o ? 1 : 0)); }
+// ---- Typed CW (REMOTE mode only; prog ref Rev 1.009 pp.46, 48, 57-58) ------
+// *C2K <count> <ASCII>: the internal keyer clocks the character out at its
+// own speed, weighting and rise/fall, IF it is on (*C2F bit 2). A count equal
+// to the last one is ignored by the radio, so each character goes twice
+// with the same count: a lost UDP datagram costs nothing, and a duplicate
+// is not a second letter.
+void TenTecOmni7::sendCwChar(char c) {
+    if (!udp_) return;
+    const QByteArray cmd = QByteArray("*C2K") + char(++cwCount_) + c;
+    send(cmd);
+    send(cmd);
+}
+
+// *C2F: b0 Curtis mode A, b1 mode B, b2 internal keyer on. The operator's
+// A/B choice (read at connect) is kept; mode A if the radio never said.
+void TenTecOmni7::setCwKeyerEnabled(bool on) {
+    if (!udp_) return;
+    int ab = c2f_ >= 0 ? (c2f_ & 0x03) : 0;
+    if (ab == 0 || ab == 0x03) ab = 0x01;
+    c2f_ = ab | (on ? 0x04 : 0);
+    send(QByteArray("*C2F") + char(c2f_));
+}
+
+// *C2L: 5..63 wpm, sent as wpm * 127 / 63.
+void TenTecOmni7::setCwKeyerSpeed(int wpm) {
+    if (!udp_) return;
+    send(QByteArray("*C2L") + char(clampi(wpm, 5, 63) * 127 / 63));
+}
+
+void TenTecOmni7::queryCwBuffer() { if (udp_) send("?C2K"); }
+
+// RADIO — CW panel (prog ref Rev 1.009 quick list p.12, envelope p.30).
+// Sidetone volume *C1Q 0..0x7f; sidetone pitch *C1L in 10 Hz steps
+// (0..1270 Hz); QSK delay *C1M 0 = full break-in .. 0x7f ~ 1 s; rise/fall
+// *C1C 0..7 = 3..10 ms.
+void TenTecOmni7::setCwSidetoneVol(int pct) {
+    if (udp_) send(QByteArray("*C1Q") + char(clampi(pct, 0, 100) * 127 / 100));
+}
+void TenTecOmni7::setCwSidetonePitch(int hz) {
+    if (udp_) send(QByteArray("*C1L") + char(clampi((hz + 5) / 10, 30, 120)));
+}
+void TenTecOmni7::setCwQskDelay(int val) {
+    if (udp_) send(QByteArray("*C1M") + char(clampi(val, 0, 100) * 127 / 100));
+}
+void TenTecOmni7::setCwAttackDecay(int ms) {
+    if (udp_) send(QByteArray("*C1C") + char(clampi(ms, 3, 10) - 3));
+}
+void TenTecOmni7::queryCw() {
+    if (!udp_) return;
+    send("?C1Q");
+    send("?C1L");
+    send("?C1M");
+    send("?C1C");
+    send("?C2L");
+    send("?C2G");
+    send("?C2F");
+}
+void TenTecOmni7::queryCwPitch() { if (udp_) send("?C1L"); }
+
 void TenTecOmni7::startTune()             { send("*C2A"); }
 void TenTecOmni7::queryTuner()            { send("?C2A"); }
 
@@ -320,15 +472,46 @@ void TenTecOmni7::queryTxAudio() {
 
 void TenTecOmni7::setAfVolume(Rx rx, int pct) {
     if (rx != Rx::Main) return;        // single receiver
-    send(QByteArray("*U") + char(clampi(pct, 0, 100) * 127 / 100));
+    // Over Ethernet, A is the volume of what is being heard: the computer's
+    // playback (the radio's AF does not change the RIP level), or the
+    // radio's AF with SPKR lit.
+    if (listeningOnComputer()) {
+        ripVol_ = clampi(pct, 0, 100);
+        rip_->setVolume(ripVol_);
+        if (ripVol_ > 0)               // a MUTE (0) is not the level to keep
+            QSettings().setValue(key::radioRipVolume, ripVol_);
+        return;
+    }
+    const int v = clampi(pct, 0, 100) * 127 / 100;
+    send(QByteArray("*U") + char(v));
+    lastAf_ = v;                       // our own change is not the knob
+    if (spkrWatch_) sendSpeaker();     // a level change may wake the speaker
 }
 
 void TenTecOmni7::queryAfVolume(Rx rx) {
-    if (rx == Rx::Main) send("?U");
+    if (rx != Rx::Main) return;
+    if (listeningOnComputer()) emit afVolumeReported(Rx::Main, ripVol_);
+    else { lastAf_ = -1; send("?U"); }
 }
+
+bool TenTecOmni7::listeningOnComputer() const { return rip_ && !rip_->muted(); }
 
 void TenTecOmni7::setRipVolume(int pct) {
     if (rip_) rip_->setVolume(pct);
+}
+
+void TenTecOmni7::setRadioSpeaker(bool on) {
+    if (!udp_ || !rip_) return;
+    spkrOn_ = on;
+    sendSpeaker();
+    rip_->setMuted(on, pttOn_);
+    emit rxAudioViaStream(!on);
+    queryAfVolume(Rx::Main);           // slider A shows the level now heard
+}
+
+void TenTecOmni7::sendSpeaker() {
+    send(spkrOn_ ? "*C2O0" : "*C2O1");
+    send("?C2O");
 }
 
 void TenTecOmni7::setVfoAssignment(char, char, char tx) {
@@ -444,6 +627,16 @@ void TenTecOmni7::handleMsg(const QByteArray& m) {
             return;
         case 'U':
             if (m.size() < 2) return;
+            // The AF knob moved: it may have woken a muted speaker without
+            // ?C2O saying so, so say it again.
+            // Unchanged = nothing to report: the 500 ms watch must not pull
+            // the slider about while the operator drags it.
+            if (spkrWatch_) {
+                if (u8(1) == lastAf_) return;
+                if (lastAf_ >= 0) sendSpeaker();
+            }
+            lastAf_ = u8(1);
+            if (listeningOnComputer()) return;   // A is the computer's level
             emit afVolumeReported(Rx::Main, u8(1) * 100 / 127);
             return;
         case 'K':
@@ -478,14 +671,24 @@ void TenTecOmni7::handleMsg(const QByteArray& m) {
             if (m.size() < 4) return;
             const QByteArray key = m.left(3);
             if (key == "C1X") emit txPowerReported(u8(3) * 100 / 127);
-            else if (key == "C1D") emit micGainReported(u8(3) * 100 / 127);
+            else if (key == "C1D") { if (!micViaStream()) emit micGainReported(u8(3) * 100 / 127); }
             else if (key == "C1F") emit speechProcReported(u8(3) * 9 / 127);
-            else if (key == "C1E") emit auxInputGainReported(u8(3) * 100 / 127);
+            else if (key == "C1E") {
+                emit auxInputGainReported(u8(3) * 100 / 127);
+                if (micViaStream()) emit micGainReported(u8(3) * 100 / 127);
+            }
             else if (key == "C1W") emit monitorReported(u8(3) * 100 / 127);
             else if (key == "C1O") { if (u8(3) < kTxFiltCount) emit txFilterReported(kTxFilt[u8(3)]); }
             else if (key == "C1I") emit txEqReported(u8(3) * 40 / 127 - 20);
             else if (key == "C1J") emit txRolloffReported(70 + clampi(u8(3), 0, 23) * 10);
             else if (key == "C1Z") emit preampReported(Rx::Main, m[3] != 0);
+            else if (key == "C2O") {               // 0 = audible, 1 = muted
+                int v = u8(3);
+                if (v == '0' || v == '1') v -= '0';    // ASCII or binary
+                if (v != 0 && v != 1) return;
+                if ((v == 0) != spkrOn_) send(spkrOn_ ? "*C2O0" : "*C2O1");
+                else emit radioSpeakerReported(spkrOn_);
+            }
             else if (key == "C1V") {
                 // doc shows ASCII-digit examples but binary in the field
                 // table — accept either encoding.
@@ -493,6 +696,18 @@ void TenTecOmni7::handleMsg(const QByteArray& m) {
                 if (v >= '0' && v <= '3') v -= '0';
                 if (v >= 0 && v <= 3) emit antennaReported(v);
             }
+            else if (key == "C2K" || key == "CWK")    // the doc spells it both ways
+                emit cwBufferReported(u8(3));
+            else if (key == "C2F") {
+                c2f_ = u8(3) & 0x07;
+                emit cwKeyerEnabledReported(c2f_ & 0x04);
+            }
+            else if (key == "C2L") emit cwKeyerSpeedReported(u8(3) * 63 / 127);
+            else if (key == "C2G") emit cwKeyerWeightReported(u8(3) * 50 / 127);
+            else if (key == "C1Q") emit cwSidetoneVolReported(u8(3) * 100 / 127);
+            else if (key == "C1L") emit cwSidetonePitchReported(u8(3) * 10);
+            else if (key == "C1M") emit cwQskDelayReported(u8(3) * 100 / 127);
+            else if (key == "C1C") emit cwAttackDecayReported(clampi(u8(3), 0, 7) + 3);
             else if (key == "C2A") emit tunerReported(u8(3) & 0x01);
             return;
         }

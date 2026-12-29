@@ -195,6 +195,17 @@ void MainWindow::setupRadioMenu() {
                                                     : QString(ship.devDefault);
                     s.setValue(ship.devKey, dev);
                 }
+                if (dev.trimmed().isEmpty()) {
+                    // Nothing saved for that radio yet: restarting now would
+                    // come up radio-less with no word why. Ask for it.
+                    s.setValue(key::radioModel, ship.model);
+                    if (ship.conn) s.setValue(key::radioConnection, ship.conn);
+                    statusBar()->showMessage(
+                        "That radio has no port or address set yet: enter it in "
+                        "Station setup, then Save", 15000);
+                    openSetup();
+                    return;
+                }
                 s.setValue(key::radioModel, ship.model);
                 if (ship.conn) s.setValue(key::radioConnection, ship.conn);
                 s.setValue(key::radioDevice, dev);
@@ -215,8 +226,7 @@ void MainWindow::setupRadioMenu() {
         // audio (keying alone = dead air over Ethernet). Mic / Digital pick
         // the capture node from settings (station-specific, seeded in the
         // conf) so no PipeWire node names live in the binary. tripSource is
-        // read live on each key; enabling from Off needs a relaunch (the
-        // stream object is built at connect).
+        // read live on each key, and so is on/off.
         auto* txMenu = sdrMenu_->addMenu("TX audio (remote)");
         auto* txGroup = new QActionGroup(this);
         txGroup->setExclusive(true);
@@ -243,22 +253,26 @@ void MainWindow::setupRadioMenu() {
                     if (!t.srcKey) {
                         s.setValue(key::radioTripAudio, false);
                         statusBar()->showMessage(
-                            "TX audio: off — restart to apply", 6000);
+                            "TX audio: off (from the next key)", 6000);
                         return;
                     }
                     const QString node = s.value(t.srcKey).toString();
                     s.setValue(key::radioTripSource, node);
-                    const bool wasOn = s.value(key::radioTripAudio, false).toBool();
                     s.setValue(key::radioTripAudio, true);
                     statusBar()->showMessage(
-                        QString("TX audio: %1%2")
-                            .arg(QString(t.label).section("  ", 0, 0))
-                            .arg(wasOn ? " (live next key)"
-                                       : " — restart to enable"),
+                        QString("TX audio: %1 (from the next key)")
+                            .arg(QString(t.label).section("  ", 0, 0)),
                         6000);
                 });
             }
         }
+        txMenu->addSeparator();
+        auto* digAct = txMenu->addAction("Remote FT8  (WSJT-X over the network, no SignaLink)");
+        digAct->setCheckable(true);
+        digAct->setChecked(!QSettings().value(key::radioRipDigitalSink).toString().isEmpty());
+        connect(digAct, &QAction::triggered, this, [this, digAct](bool on) {
+            if (!setRemoteDigital(on)) digAct->setChecked(false);
+        });
         // TX audio shaping — Omni VII REMOTE-only DSP the front panel can't
         // reach while remote (and the Orion doesn't have at all): the *C1I
         // TX equalizer tilt (-20 dB "high pitched" .. 0 flat .. +20 dB

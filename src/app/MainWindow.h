@@ -27,6 +27,7 @@ class QDialog;
 class QBoxLayout;
 class QHBoxLayout;
 class QVBoxLayout;
+#include "audio/PcmPipe.h"
 #include "radio/TenTecOrion.h"
 #include "radio/LpMeter.h"
 #include "net/RigctldServer.h"
@@ -512,6 +513,20 @@ private:
     // console watches Pat's session and hands it the SignaLink.
     void setupWinlinkUi(QMenu* menu);    // SDR ▾ → Winlink (Pat + ARDOP)
     void setupEqUi();                    // EQ: the voice keyer EQ window
+    void setupSpeakerUi();               // SPKR: Omni VII over Ethernet
+    void ft8Speaker(bool on);            // FT8 needs the speaker on, and gives it back
+    bool setRemoteDigital(bool on);      // FT8 over the network, no SignaLink
+    bool rxViaStream_ = false;           // decoders hear the Omni's RIP
+    bool ft8SpkrOverride_ = false;       // FT8 turned the radio speaker on
+    // Remote digital: the receive stream also plays, at unity, into the sink
+    // WSJT-X records from (radio/ripDigitalSink), and CAT PTT streams
+    // radio/tripSourceDigital instead of the mic.
+    QString digSink_;                    // empty = off
+    PcmPipe digOut_;
+    bool digStarted_ = false;
+    QString pttSrcSave_;                 // tripSource / tripAudio while CAT keys
+    bool pttTripSave_ = false;
+    bool pttDigSwap_ = false;
     // Sidebar buttons that light while a feature is on (SPOTS, SDR, SKIM,
     // ROT): re-read on the 1 s UI tick and whenever their menu closes.
     void lightWhile(QToolButton* b, QMenu* m, std::function<bool()> on);
@@ -520,6 +535,7 @@ private:
     QToolButton* logBtn_ = nullptr;      // lit while the log window is up
     QToolButton* cwBtn_  = nullptr;      // ... the CW window
     QToolButton* eqBtn_  = nullptr;      // ... the voice keyer EQ
+    QToolButton* spkrBtn_ = nullptr;     // radio speaker / computer (Omni only)
     void onWinlinkSession(bool active, const QString& remote);
     PatMonitor pat_;
     // FreeDV reporting (FreeDV window → Report my station): FreeDV

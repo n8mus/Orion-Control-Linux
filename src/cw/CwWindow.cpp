@@ -4,6 +4,7 @@
 
 #include "log/QsoContext.h"
 #include "cw/CwKeyer.h"
+#include "cw/OmniKeyer.h"
 #include "cw/OrionKeyer.h"
 #include "cw/WinKeyer.h"
 #include "util/Keys.h"
@@ -618,8 +619,13 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         if (word_->isChecked()) {
             const int sp = t.lastIndexOf(' ');
             if (sp < 0) return;
-            const QString out = substitute(t.left(sp + 1));
-            if (!out.simplified().isEmpty()) {
+            // The expander trims, which took the word gap with it: "678 "
+            // went out as "678" and the next word ran into it (on air
+            // 2026-12-18, 678 678 heard as 678 78). Put it back.
+            QString out = substitute(t.left(sp + 1));
+            if (!out.isEmpty()) {
+                out = gapAfterBusy(out) + QLatin1Char(' ');
+                lastEndedGap_ = true;
                 emit txImminent();
                 openKeyer();
                 keyer_->send(out);
@@ -631,14 +637,27 @@ CwWindow::CwWindow(RadioController* radio, QWidget* parent)
         if (!live_->isChecked()) return;
         // Stream the delta; backspace unsends if the char hasn't gone out.
         if (t.length() < prevLen_) {
-            for (int i = t.length(); i < prevLen_; ++i) keyer_->backspace();
+            // A keyer that says how many it still holds (the Omni's: all
+            // but the three already in the radio) keeps the rest in the
+            // line: those letters go out whatever the line says.
+            const int held = keyer_->heldBack();
+            const int gone = prevLen_ - int(t.length());
+            const int keep = held < 0 ? 0 : std::max(0, gone - held);
+            for (int i = 0; i < gone - keep; ++i) keyer_->backspace();
+            if (keep > 0) {
+                const int pos = line_->cursorPosition();
+                line_->setText(t + lastLive_.mid(t.length(), keep));
+                line_->setCursorPosition(std::min(pos + keep, int(line_->text().size())));
+                updateStatus(QStringLiteral("Already in the radio: those letters will be sent"));
+            }
         } else if (t.length() > prevLen_) {
             const QString add = substitute(t.mid(prevLen_));
             emit txImminent();
             keyer_->send(add);
             sentView_->setText((sentView_->text() + add).right(60));
         }
-        prevLen_ = t.length();
+        prevLen_ = line_->text().length();
+        lastLive_ = line_->text();
     });
 
     // Decode-text feed: every decoded chunk is also datagrammed to
@@ -926,8 +945,13 @@ void CwWindow::streamChars(const QString& chars) {
     sentView_->setText((sentView_->text() + chars).right(60));
 }
 
-void CwWindow::unsendChars(int n) {
-    for (int i = 0; i < n; ++i) keyer_->backspace();
+int CwWindow::unsendChars(int n) {
+    const int held = keyer_->heldBack();
+    const int keep = held < 0 ? 0 : std::max(0, n - held);
+    for (int i = 0; i < n - keep; ++i) keyer_->backspace();
+    if (keep > 0)
+        updateStatus(QStringLiteral("Already in the radio: those letters will be sent"));
+    return keep;
 }
 
 QAbstractButton* CwWindow::toggle(Toggle t) const {
@@ -1038,7 +1062,7 @@ void CwWindow::applyKeyerChoice() {
         && !QSettings().value(key::cwPort).toString().isEmpty()) {
         const auto go = QMessageBox::warning(
             this, "Switch to the radio's keyer?",
-            "The Orion's internal keyer reads the KEY jack as a PADDLE.\n\n"
+            "The radio's internal keyer reads the KEY jack as a PADDLE.\n\n"
             "Unplug the WinKeyer from the KEY jack first, or the radio will "
             "see its key-down as a held dit and send continuous dits.",
             QMessageBox::Ok | QMessageBox::Cancel);
@@ -1055,9 +1079,18 @@ void CwWindow::applyKeyerChoice() {
         keyer_ = nullptr;
     }
     if (want == "winkeyer")   keyer_ = new WinKeyer(this);
-    else if (want == "radio") keyer_ = new OrionKeyer(radio_, this);
+    else if (want == "radio") {
+        // The Omni reports its type-ahead buffer, so it gets the backend
+        // that feeds by measurement; the Orion keeps its timing model.
+        if (radio_ && radio_->caps().catCwBuffer)
+            keyer_ = new OmniKeyer(radio_, this);
+        else
+            keyer_ = new OrionKeyer(radio_, this);
+    }
     else                      keyer_ = new NullKeyer(this);
     keyerKind_ = want;
+    keyerBusy_ = false;
+    lastEndedGap_ = true;
     wireKeyer();
     applyKeyerCaps();
 }
@@ -1077,8 +1110,10 @@ void CwWindow::wireKeyer() {
         line_->clear();
         updateStatus("paddle break-in");
     });
-    connect(keyer_, &CwKeyer::busyChanged, this,
-            [this](bool) { updateStatus(); });
+    connect(keyer_, &CwKeyer::busyChanged, this, [this](bool b) {
+        keyerBusy_ = b;
+        updateStatus();
+    });
     connect(keyer_, &CwKeyer::errorOccurred, this,
             [this](const QString& e) { updateStatus(e); });
 }
@@ -1287,9 +1322,21 @@ QString CwWindow::sendText(const QString& t) {
     if (!hisCall_.isEmpty() && out.contains(hisCall_)) announceHisCall();
     emit txImminent();
     openKeyer();
-    keyer_->send(out);
+    const QString keyed = gapAfterBusy(out);
+    lastEndedGap_ = keyed.endsWith(QLatin1Char(' '));
+    keyer_->send(keyed);
     sentView_->setText(out.right(60));
     return QString();
+}
+
+// A line or macro handed over while the previous one is still being keyed
+// would join it letter-to-letter (the expander trims every send), so it
+// starts with a word gap. One sent after the keyer has gone quiet starts
+// at once, with no extra wait.
+QString CwWindow::gapAfterBusy(QString out) {
+    if (keyerBusy_ && !lastEndedGap_ && !out.startsWith(QLatin1Char(' ')))
+        out.prepend(QLatin1Char(' '));
+    return out;
 }
 
 void CwWindow::editMemory(int i) {

@@ -67,6 +67,8 @@ public:
     void queryDspLevels(Rx) override;                    // ?K
 
     void setPtt(bool on) override;                       // *T + 2 s keepalive
+    void setTuneKey(bool on) override;                   // Ethernet: *T 0C 03, audio port
+    void leaveRadio() override;                          // speaker on, streams off
     void setTxPower(int pct) override;                   // *C1X (REMOTE only)
     void setMicGain(int pct) override;                   // *C1D (REMOTE only)
     void setSpeechProc(int level) override;              // *C1F (REMOTE only)
@@ -87,9 +89,22 @@ public:
 
     void setAfVolume(Rx, int pct) override;              // *U (main only)
     void setRipVolume(int pct) override;                 // PC-side RIP gain
+    void setRadioSpeaker(bool on) override;              // *C2O + RIP off/on (Ethernet)
     void queryAfVolume(Rx) override;
 
     void setVfoAssignment(char m, char s, char t) override;  // split via *N
+    // Typed CW through the internal keyer, and its settings (Ethernet only).
+    void sendCwChar(char c) override;                    // *C2K
+    void setCwKeyerEnabled(bool on) override;            // *C2F
+    void setCwKeyerSpeed(int wpm) override;              // *C2L
+    void queryCwBuffer() override;                       // ?C2K
+    void setCwSidetoneVol(int pct) override;             // *C1Q
+    void setCwSidetonePitch(int hz) override;            // *C1L
+    void setCwQskDelay(int val) override;                // *C1M
+    void setCwAttackDecay(int ms) override;              // *C1C
+    void queryCw() override;
+    void queryCwPitch() override;
+
     void queryVfoAssignment() override;                  // ?N
     void querySMeter() override;                         // ?S
 
@@ -116,6 +131,23 @@ private:
     Mode modeA_ = Mode::LSB, modeB_ = Mode::LSB;         // *M sets both at once
     int nb_ = 0, nr_ = 0, an_ = 0;                       // *K sets all three
     char txD0_ = 0x00;                                   // *T d0: 8-bit TRIP bit while streaming
+    // SPKR is the program's choice, but turning the radio's AF knob brings a
+    // muted speaker back to life (operator, 2026-12-29). Watch both and put
+    // the speaker back.
+    void sendSpeaker();
+    QTimer* spkrWatch_ = nullptr;
+    bool spkrOn_ = true;                                 // what *C2O should be
+    void keyNet(bool on, char d1);                       // OnePlug's Ethernet key
+    void sendAudioPort(const QByteArray& payload);       // *T frames, three times
+    QTimer* netKeyAlive_ = nullptr;                      // re-key every 2 s
+    char keyD1_ = 0x0C;                                  // 0C rig audio, 04 TRIP stream
+    bool pttOn_ = false;                                 // we keyed with *T
+    int ripVol_ = 100;                                   // computer volume for RIP
+    bool listeningOnComputer() const;                    // SPKR dark, RIP playing
+    bool micViaStream() const;                           // TRIP on: MIC slider = line-in
+    quint8 cwCount_ = 0;                                 // *C2K: new value = new character
+    int c2f_ = -1;                                       // last *C2F keyer mode bits
+    int lastAf_ = -1;                                    // last ?U answer
     bool trace_ = false;
 };
 

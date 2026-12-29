@@ -36,6 +36,7 @@
 #include "contest/ContestWindow.h"
 #include <algorithm>
 #include <limits>
+#include <utility>
 #include "log/QsoContext.h"
 #include "ui/LogWindow.h"
 #include "ui/LogbookWindow.h"
@@ -1068,6 +1069,7 @@ void MainWindow::ensureCwWindow() {
             QSettings().value(key::cwPitchHz, 550).toInt();
         audioDec_ = new CwDecoder(48000.0, double(pitch), this);
         audioSrc_ = new AudioCwSource(audioDec_, this);
+        audioSrc_->setFeed(rxViaStream_);   // Omni over Ethernet, speaker muted
         audioSrc_->setTargetPitch(pitch);   // never notch the target
         ensureTuneModel();
         connect(audioDec_, &CwDecoder::textDecoded,
@@ -1198,6 +1200,123 @@ void MainWindow::setupEqUi() {
         }
         showVoiceEq();
     });
+}
+
+// SPKR (Omni VII over Ethernet): lit = the radio's own speaker, dark = the
+// computer. One place at a time, never both. The light follows the radio's
+// ?C2O answer; the choice is remembered for the next connect.
+void MainWindow::setupSpeakerUi() {
+    if (radio_->caps().dualReceiver) return;     // no such thing on an Orion
+    spkrBtn_ = new QToolButton(topStrip_);
+    spkrBtn_->setText("SPKR");
+    spkrBtn_->setCheckable(true);
+    spkrBtn_->setEnabled(false);                 // gateControls(): Ethernet only
+    spkrBtn_->setFocusPolicy(Qt::NoFocus);
+    spkrBtn_->setStyleSheet(QString(kSideBtnStyle));
+    spkrBtn_->setToolTip("Omni VII over Ethernet: where you hear the radio.\n"
+                         "Lit = the radio's own speaker.\n"
+                         "Dark = this computer, the radio's speaker muted.\n"
+                         "Volume A works on whichever you hear.");
+    topLay2_->addWidget(spkrBtn_);
+    connect(spkrBtn_, &QToolButton::clicked, this, [this](bool on) {
+        ft8SpkrOverride_ = false;                // the operator's choice stands
+        QSettings().setValue(key::radioRemoteSpeaker, on);
+        radio_->setRadioSpeaker(on);
+        statusBar()->showMessage(on
+            ? "SPKR: the radio's own speaker, computer audio off"
+            : "SPKR: computer audio, the radio's speaker muted", 6000);
+    });
+    connect(radio_, &RadioController::radioSpeakerReported, spkrBtn_,
+            &QToolButton::setChecked);
+    // The radio ear (CW reader, RTTY, tune bar) follows the same choice:
+    // speaker muted = the SignaLink hears nothing, so it takes the stream.
+    connect(radio_, &RadioController::rxAudioViaStream, this, [this](bool on) {
+        rxViaStream_ = on;
+        if (audioSrc_) audioSrc_->setFeed(on);
+    });
+    digSink_ = QSettings().value(key::radioRipDigitalSink).toString().trimmed();
+    if (!digSink_.isEmpty()) setRemoteDigital(true);     // the sink may need making
+    connect(radio_, &RadioController::rxAudioPcm, this, [this](const QByteArray& p, int rate) {
+        if (audioSrc_) audioSrc_->feedPcm(p, rate);
+        if (digSink_.isEmpty() || qEnvironmentVariableIsSet("TTC_SELFTEST")) return;
+        // Died on us = its sink went away (pinned, never the speakers).
+        if (!digOut_.running()
+            && (std::exchange(digStarted_, true) || !digOut_.start(digSink_, rate, 100, true))) {
+            digSink_.clear();                            // don't retry every packet
+            statusBar()->showMessage("Remote FT8: the WSJT-X sound device is gone. Turn it off and on in "
+                                     "SDR, TX audio (remote)", 15000);
+            return;
+        }
+        digOut_.write(p);
+    });
+}
+
+// Remote FT8 (Omni VII over Ethernet): WSJT-X records RIP_digital's monitor
+// and plays into TRIP_digital, both PipeWire null sinks, made here if the
+// station's config doesn't. It runs as its own WSJT-X instance, "Omni-Remote",
+// whose settings start as a copy of the normal ones with only the two sound
+// devices changed, so the SignaLink setup is never touched.
+bool MainWindow::setRemoteDigital(bool on) {
+    QSettings s;
+    if (!on) {
+        s.remove(key::radioRipDigitalSink);
+        digSink_.clear();
+        digOut_.stop();
+        digStarted_ = false;
+        statusBar()->showMessage("Remote FT8: off (WSJT-X uses the SignaLink)", 6000);
+        return true;
+    }
+    if (!qEnvironmentVariableIsSet("TTC_SELFTEST")) {
+        QProcess p;
+        p.start("pactl", {"list", "short", "sinks"});
+        p.waitForFinished(2000);
+        const QString have = QString::fromUtf8(p.readAllStandardOutput());
+        for (const char* n : {"RIP_digital", "TRIP_digital"})
+            if (!have.contains(QString("\t%1\t").arg(n))
+                && QProcess::execute("pactl", {"load-module", "module-null-sink",
+                                               QString("sink_name=%1").arg(n)}) != 0) {
+                digSink_.clear();
+                statusBar()->showMessage("Remote FT8: could not make the virtual sound device", 15000);
+                return false;
+            }
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+        const QString to = dir + "/WSJT-X - Omni-Remote.ini";
+        QFile from(dir + "/WSJT-X.ini");
+        if (!QFile::exists(to) && from.open(QIODevice::ReadOnly)) {
+            QList<QByteArray> lines = from.readAll().split('\n');
+            for (QByteArray& l : lines) {
+                if (l.startsWith("SoundInName="))  l = "SoundInName=RIP_digital.monitor";
+                if (l.startsWith("SoundOutName=")) l = "SoundOutName=TRIP_digital";
+            }
+            QFile out(to);
+            if (out.open(QIODevice::WriteOnly)) out.write(lines.join('\n'));
+        }
+    }
+    digSink_ = QStringLiteral("RIP_digital");
+    digStarted_ = false;
+    s.setValue(key::radioRipDigitalSink, digSink_);
+    if (s.value(key::radioTripSourceDigital).toString().isEmpty())
+        s.setValue(key::radioTripSourceDigital, "TRIP_digital.monitor");
+    statusBar()->showMessage("Remote FT8: on, the FT8 button starts WSJT-X over the network", 8000);
+    return true;
+}
+
+// FT8 on the SignaLink over Ethernet: it hears nothing while the Omni's
+// speaker is muted. FT8 on turns the speaker on for it; FT8 off (button, or
+// WSJT-X closing) puts back the operator's SPKR choice, unless he pressed
+// SPKR himself in the meantime.
+void MainWindow::ft8Speaker(bool on) {
+    if (on) {
+        // On the SignaLink WSJT-X needs the speaker; remote FT8 needs the
+        // stream, which SPKR lit would have stopped.
+        const bool speaker = digSink_.isEmpty();
+        if (!radio_->caps().remoteSpeaker || rxViaStream_ != speaker) return;
+        ft8SpkrOverride_ = true;
+        radio_->setRadioSpeaker(speaker);
+    } else if (ft8SpkrOverride_) {
+        ft8SpkrOverride_ = false;
+        radio_->setRadioSpeaker(QSettings().value(key::radioRemoteSpeaker, false).toBool());
+    }
 }
 
 void MainWindow::lightWhile(QToolButton* b, QMenu* m, std::function<bool()> on) {
@@ -2775,6 +2894,7 @@ void MainWindow::setupWsjtxUi() {
                 again->start();
             }
             panel_->showFt8(false);
+            ft8Speaker(false);
             if (wsjtxOwnsDig_) {                    // only the DIG FT8 turned on
                 wsjtxOwnsDig_ = false;
                 if (digital_ && !winlinkActive_) setDigitalMode(false);
@@ -2791,6 +2911,7 @@ void MainWindow::setupWsjtxUi() {
             wsjtxOwnsDig_ = true;
             setDigitalMode(true);
         }
+        ft8Speaker(true);
         // The light and DIG no longer wait for WSJT-X's reports; the FT8
         // logging still does. Say so if they never arrive.
         QTimer::singleShot(45000, this, [this] {
@@ -2800,15 +2921,18 @@ void MainWindow::setupWsjtxUi() {
                                      "UDP Server 224.0.0.1 port 2237", 15000);
         });
         QStringList started, missing;
-        const auto launch = [&](const QString& exe, const QString& name, qint64 pid) {
+        const auto launch = [&](const QString& exe, const QString& name, qint64 pid,
+                                const QStringList& args = {}) {
             if (pid) { raisePid(pid); return; }
-            if (exe.isEmpty() || !QProcess::startDetached(exe, {})) {
+            if (exe.isEmpty() || !QProcess::startDetached(exe, args)) {
                 missing << name;
                 return;
             }
             started << name;
         };
-        launch(wsjtxExe(), "WSJT-X", wsPid);
+        const bool remoteDig = radioDevUsed_.startsWith("udp:") && !digSink_.isEmpty();
+        launch(wsjtxExe(), "WSJT-X", wsPid,
+               remoteDig ? QStringList{"--rig-name", "Omni-Remote"} : QStringList{});
         launch(gridTrackerLauncher(), "GridTracker2", gtPid);
         QString msg = started.isEmpty() ? QStringLiteral("FT8 on: WSJT-X and GridTracker2 to the front, DIG on"
                                                          " (press again to turn FT8 off)")
@@ -2845,10 +2969,12 @@ void MainWindow::onWsjtxState(bool alive, bool transmitting) {
         if (liveMic_) setLiveMic(false);
         wsjtxOwnsDig_ = true;
         setDigitalMode(true);
+        ft8Speaker(true);
         statusBar()->showMessage("WSJT-X is running — DIG on (the SignaLink is its)", 6000);
     } else if (alive && liveMic_) {
         setLiveMic(false);
     } else if (!alive && wsjtxOwnsDig_) {
+        ft8Speaker(false);
         wsjtxOwnsDig_ = false;
         if (digital_ && !winlinkActive_) setDigitalMode(false);
         statusBar()->showMessage("WSJT-X closed — DIG off", 6000);
