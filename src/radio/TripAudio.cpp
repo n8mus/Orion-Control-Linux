@@ -54,11 +54,13 @@ bool TripAudio::start(quint32 host, quint16 cmdPort, const QString& source) {
     counter_ = 0;
     {
         // Voice only. Digital audio (WSJT-X / fldigi through the cable) is
-        // already leveled by its program and a limiter would splatter it.
+        // already leveled by its program and a limiter would splatter it, and
+        // LIVE's voice chain has its own make-up gain and limiter.
         QSettings st;
         const QString dig = st.value(key::radioTripSourceDigital).toString().trimmed();
         const bool digital = !dig.isEmpty() && source.trimmed() == dig;
-        gain_ = digital ? 1.0f
+        const bool leveled = source.trimmed() == QString(kVoiceSink) + ".monitor";
+        gain_ = digital || leveled ? 1.0f
                         : std::pow(10.0f, std::clamp(st.value("radio/tripGainDb", 12.0).toFloat(),
                                                      -20.0f, 30.0f) / 20.0f);
     }

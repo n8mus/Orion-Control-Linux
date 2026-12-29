@@ -586,7 +586,8 @@ private:
     // LIVE over Ethernet (Omni VII): the computer mic is the TRIP stream, the
     // radio levels it with its LINE-IN gain (the MIC slider drives that).
     void setupNetLive();
-    void setNetLive(bool on, const QString& mic = QString());
+    bool setNetLive(bool on, const QString& mic = QString());   // false = would not start
+    void ensureLive();
     void userLive(bool on);                    // his choice: remembered
     void setTripAudio(bool on, const QString& source = QString());
     void endDvrTrip();

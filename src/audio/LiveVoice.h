@@ -31,7 +31,9 @@ public:
     ~LiveVoice() override;
 
     bool start(const QString& sourceNode, const QString& sinkNode,
-               const VoiceEqSettings& s);
+               const VoiceEqSettings& s, bool pinned = false);
+    // pinned: a device that goes away ends the stream (failed()) instead of
+    // PipeWire moving it to the default mic or the speakers.
     void stop();
     bool running() const;
 

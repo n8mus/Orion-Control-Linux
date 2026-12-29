@@ -30,6 +30,10 @@ class TripAudio : public QObject {
     Q_OBJECT
 public:
     explicit TripAudio(QObject* parent = nullptr);
+
+    // Virtual device LIVE plays the finished voice (EQ & dynamics) into; the
+    // stream takes its monitor, at the level the chain left it.
+    static constexpr const char* kVoiceSink = "TRIP_voice";
     ~TripAudio() override;
 
     // host = radio IPv4 (host byte order), cmdPort = UDP CMD port; TX audio

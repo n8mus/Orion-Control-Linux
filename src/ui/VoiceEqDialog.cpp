@@ -344,7 +344,7 @@ void LiveMeter::paintEvent(QPaintEvent*) {
     label(0, "Mic in");
     bar(0, inShown_, green);
     value(0, QString("%1 dB").arg(inShown_, 0, 'f', 0));
-    label(1, "To SignaLink");
+    label(1, "To radio");
     // Under the SignaLink's pickup threshold it mutes its TX audio: show
     // the bar amber below it, green above.
     const bool knownThr = !std::isnan(thrDb_);

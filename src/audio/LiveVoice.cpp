@@ -95,13 +95,16 @@ bool LiveVoice::running() const {
 }
 
 bool LiveVoice::start(const QString& sourceNode, const QString& sinkNode,
-                      const VoiceEqSettings& s) {
+                      const VoiceEqSettings& s, bool pinned) {
     stop();
     stopping_ = false;
     carry_.clear();
     chain_.prepare(kRate, s, s.comp.makeupDb);
+    const QStringList pin = pinned
+        ? QStringList{"--property=node.dont-reconnect=true",
+                      "--property=node.dont-fallback=true"} : QStringList{};
     play_ = new QProcess(this);
-    play_->start("pacat", {"--playback", "--raw", "--format=s16le",
+    play_->start("pacat", pin + QStringList{"--playback", "--raw", "--format=s16le",
                            "--rate=48000", "--channels=1",
                            "--latency-msec=30", "--device=" + sinkNode});
     rec_ = new QProcess(this);
@@ -114,7 +117,7 @@ bool LiveVoice::start(const QString& sourceNode, const QString& sinkNode,
     };
     connect(rec_, &QProcess::finished, this, died("mic capture"));
     connect(play_, &QProcess::finished, this, died("SignaLink playback"));
-    rec_->start("parec", {"--raw", "--format=s16le", "--rate=48000",
+    rec_->start("parec", pin + QStringList{"--raw", "--format=s16le", "--rate=48000",
                           "--channels=1", "--latency-msec=20",
                           "--device=" + sourceNode});
     if (!play_->waitForStarted(2000) || !rec_->waitForStarted(2000)) {

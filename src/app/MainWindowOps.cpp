@@ -11,6 +11,7 @@
 #include "ui/SwrHistoryDialog.h"
 #include "ui/TuneDialogs.h"
 #include "ui/VoiceEqDialog.h"
+#include "radio/TripAudio.h"
 #include "audio/VoiceEq.h"
 #include "util/Keys.h"
 #include "audio/LiveVoice.h"
@@ -1785,6 +1786,23 @@ void MainWindow::showTuneBoxMenu(const QPoint& globalPos) {
 // keys with his own PTT; the console never keys for LIVE. LIVE only
 // restores the front mic if it was the one that turned DIG on (FT8 may
 // have had DIG up first).
+void MainWindow::ensureLive() {
+    if (live_) return;
+    live_ = new LiveVoice(this);
+    connect(live_, &LiveVoice::failed, this, [this](const QString& why) {
+        if (!liveMic_) return;
+        setLiveMic(false);
+        if (netLiveBack_) netLiveBack_->stop();    // it broke: no retry loop
+        statusBar()->showMessage("LIVE MIC stopped: " + why, 10000);
+    });
+    connect(live_, &LiveVoice::radeOverSent, this, [this] {
+        if (!radeUnkeyPending_) return;
+        radeUnkeyPending_ = false;
+        radio_->setPtt(false);
+        statusBar()->showMessage("RADE: end of over sent — un-keyed", 3000);
+    });
+}
+
 void MainWindow::setLiveMic(bool on) {
     if (on == liveMic_) { txBar_->showLiveMic(on); return; }
     if (on && winlinkActive_) {
@@ -1806,7 +1824,7 @@ void MainWindow::setLiveMic(bool on) {
             QString why;
             const QString mic = vkMicSource(&why);
             if (mic.isEmpty()) return refuse(why);
-            setNetLive(true, mic);
+            if (!setNetLive(true, mic)) refuse("could not start the audio stream");
             return;
         }
         if (radioSink_.isEmpty())
@@ -1814,20 +1832,7 @@ void MainWindow::setLiveMic(bool on) {
         QString why;
         const QString mic = vkMicSource(&why);
         if (mic.isEmpty()) return refuse(why);
-        if (!live_) {
-            live_ = new LiveVoice(this);
-            connect(live_, &LiveVoice::failed, this, [this](const QString& why) {
-                if (!liveMic_) return;
-                setLiveMic(false);
-                statusBar()->showMessage("LIVE MIC stopped: " + why, 10000);
-            });
-            connect(live_, &LiveVoice::radeOverSent, this, [this] {
-                if (!radeUnkeyPending_) return;
-                radeUnkeyPending_ = false;
-                radio_->setPtt(false);
-                statusBar()->showMessage("RADE: end of over sent — un-keyed", 3000);
-            });
-        }
+        ensureLive();
         if (!live_->start(mic, radioSink_, VoiceEqSettings::load()))
             return refuse("could not start the audio stream");
         liveMic_ = true;
@@ -1860,7 +1865,8 @@ void MainWindow::setLiveMic(bool on) {
 }
 
 // ---- LIVE over Ethernet -----------------------------------------------------
-// MOX streams the computer mic instead of using the radio's mic jack. The
+// MOX streams the computer mic instead of using the radio's mic jack: mic ->
+// EQ & dynamics (LiveVoice, as on the Orion) -> TRIP_voice -> TripAudio. The
 // Omni levels a stream with its line-in gain, not its mic gain, so LIVE has
 // its own remembered level and the MIC slider moves that one while it is lit.
 int MainWindow::netLiveLevel() const {
@@ -1894,15 +1900,24 @@ void MainWindow::endDvrTrip() {
     if (!liveNet_) radio_->setAuxInputGain(digital_ ? 100 : 0);
 }
 
-void MainWindow::setNetLive(bool on, const QString& mic) {
-    setTripAudio(on, mic);
+bool MainWindow::setNetLive(bool on, const QString& mic) {
+    const QString sink = QString::fromLatin1(TripAudio::kVoiceSink);
+    if (on) {
+        ensureLive();
+        if (!ClipDeck::ensureNullSink(sink)
+            || !live_->start(mic, sink, VoiceEqSettings::load(), true))
+            return false;
+    } else if (live_) {
+        live_->stop();
+    }
+    setTripAudio(on, sink + ".monitor");
     liveMic_ = liveNet_ = on;
     txBar_->showLiveMic(on);
     if (on) {
         radio_->setAuxInputGain(netLiveLevel());
         txBar_->showMicGain(netLiveLevel());
         statusBar()->showMessage(
-            QString("LIVE: %1 goes on the air with MOX. MIC sets its level.")
+            QString("LIVE: %1 -> EQ & dynamics, on the air with MOX. MIC sets its level.")
                 .arg(ClipDeck::sourceLabel(mic)), 10000);
     } else {
         radio_->setAuxInputGain(0);                // voice: line-in off, as DIG off
@@ -1910,6 +1925,7 @@ void MainWindow::setNetLive(bool on, const QString& mic) {
         txBar_->showMicGain(lastMicGain_);
         statusBar()->showMessage("LIVE off: MOX uses the radio's own mic", 6000);
     }
+    return true;
 }
 
 // LIVE button and the TX audio menu. Over Ethernet the choice is remembered.
