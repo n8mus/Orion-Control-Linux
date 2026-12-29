@@ -845,8 +845,23 @@ void MainWindow::openSetup() {
     const QString keyerDev =
         (cwWin_ && cwWin_->keyerOpen())
             ? QSettings().value(key::cwPort).toString() : QString();
+    const auto keyerFor = [](const char* k) {
+        const QSettings s;
+        return s.value(k, s.value(key::cwKeyer, "auto")).toString();
+    };
+    const QString wasSerial = keyerFor(key::cwKeyer), wasNet = keyerFor(key::cwKeyerNet);
     SetupDialog dlg(radioDevUsed_, keyerDev, meterDevUsed_, radioUp_, this);
     if (dlg.exec() == QDialog::Accepted) {
+        // The CW window warns when it switches a keyer that is in use. With no
+        // CW window yet, or for the other connection, nothing would.
+        for (const auto& [k, was] : {std::pair{key::cwKeyer, wasSerial},
+                                     std::pair{key::cwKeyerNet, wasNet}}) {
+            if (keyerFor(k) != "radio" || was == "radio"
+                || (cwWin_ && cwWin_->keyerKey() == QLatin1String(k))
+                || !QSettings().contains(k)
+                || QSettings().value(key::cwPort).toString().isEmpty()) continue;
+            if (!CwWindow::confirmRadioKeyer(this)) QSettings().setValue(k, was);
+        }
         // The keyer choice applies NOW: it is the one setting whose whole
         // point is "make CW come out of a different thing", and silently
         // deferring it reads as the selector doing nothing.

@@ -74,6 +74,10 @@ nothing, and with RIP stopped they went deaf when SPKR was lit.
   flat to 3.25 kHz, gone at 3.5 (the format's limit) whatever the radio's TX
   filter says; PipeWire's resampler was 4 dB down at 3.0 kHz. WSJT-X audio
   goes at unity.
+- Linux: LIVE is the microphone. MOX sends the voice keyer mic through the
+  EQ & dynamics chain into the null sink TRIP_voice, which TRIP captures at
+  -2 dB (the chain has its own make-up gain and peak limiter). Its level is
+  the LINE-IN gain (MIC slider while LIVE is lit); 0 is silence.
 - Devices are picked by name (SDR > TX audio (remote)): microphone,
   digital (WSJT-X) source, where receive audio plays. A named device that
   is missing is reported, never replaced by the Windows default (that
@@ -133,13 +137,17 @@ RIP streams until its keepalive lapses.
 
 ## On Linux (2026-12-29)
 
-Everything above is in the Linux console too, tested against a fake radio in
-a network namespace; its on-air check is still to be done. Differences:
+Everything above is in the Linux console too. On air there: MOX, TUNE, CW
+through a WinKeyer, PRE, receive audio on the computer, LIVE voice with the EQ
+profiles. Tested against a fake radio only: remote FT8, RTTY, the radio's own
+CW keyer, the speaker coming back on exit. Differences:
 
 - The silence of 2026-12-21..23 was the Intel 82579LM port on both Linux
   machines: 12 of 12 replies came back on a Realtek card (TP-Link TG-3468).
 - The radio's speaker un-mutes when its AF knob is turned; the console watches
   `?C2O` and `?U` twice a second and puts it back to what SPKR says.
+- Receive playback collects 120 ms before it starts, after every un-key too;
+  without that it skipped for the first second or two.
 - TUNE is only the FM carrier; the unused `*C2A` cycle was not brought over.
 - Remote FT8 is one tick in SDR > TX audio (remote): PipeWire null sinks
   RIP_digital / TRIP_digital, WSJT-X as `--rig-name Omni-Remote`.

@@ -1055,6 +1055,15 @@ void CwWindow::reloadKeyer() {
     if (isVisible()) openKeyer();       // take the new engine into service
 }
 
+bool CwWindow::confirmRadioKeyer(QWidget* parent) {
+    return QMessageBox::warning(
+               parent, "Switch to the radio's keyer?",
+               "The radio's internal keyer reads the KEY jack as a PADDLE.\n\n"
+               "Unplug the WinKeyer from the KEY jack first, or the radio will "
+               "see its key-down as a held dit and send continuous dits.",
+               QMessageBox::Ok | QMessageBox::Cancel) == QMessageBox::Ok;
+}
+
 void CwWindow::applyKeyerChoice() {
     const QString want = resolveKeyerKind();
     if (want == keyerKind_) return;
@@ -1065,13 +1074,7 @@ void CwWindow::applyKeyerChoice() {
     // the plug out of the KEY jack, and that plug is the hazard.
     if (live && want == "radio"
         && !QSettings().value(key::cwPort).toString().isEmpty()) {
-        const auto go = QMessageBox::warning(
-            this, "Switch to the radio's keyer?",
-            "The radio's internal keyer reads the KEY jack as a PADDLE.\n\n"
-            "Unplug the WinKeyer from the KEY jack first, or the radio will "
-            "see its key-down as a held dit and send continuous dits.",
-            QMessageBox::Ok | QMessageBox::Cancel);
-        if (go != QMessageBox::Ok) {
+        if (!confirmRadioKeyer(this)) {
             // Not saved either: the next start would enable it unasked.
             QSettings().setValue(keyerKey(), keyerKind_);
             return;

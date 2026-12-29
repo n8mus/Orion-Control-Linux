@@ -653,7 +653,9 @@ QRN spike gate, measured on a live lightning night's own capture.
   PipeWire swaps a missing device for the default mic.
   SDR ▾ → TX audio (remote) → **Remote FT8**: null sinks RIP_digital /
   TRIP_digital and a separate WSJT-X instance "Omni-Remote" (its .ini is
-  seeded once from WSJT-X.ini). That copy is `pinned` (`PcmPipe`): without it
+  seeded once from WSJT-X.ini). RIP playback holds 120 ms first (`RipAudio::play`),
+  or it skips after each un-key. TRIP tops out at 3.3 kHz (7013 Hz format).
+  That copy is `pinned` (`PcmPipe`): without it
   PipeWire moves an orphaned stream to the speakers. `leaveRadio()` on exit:
   unkey, streams + keyer off, speaker on. A silent radio on an Intel 82579LM
   port may be the port itself: another card (Realtek) answered at once.

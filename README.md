@@ -18,16 +18,23 @@ AppImage — no setup), WinKeyer keying, rotor control, and `rigctld`
 emulation so **WSJT-X, fldigi, cqrlog and GridTracker keep working
 unchanged** — one serial port, no flrig.
 
-> **Status: ALPHA, Orion-only.** Daily-driven at one station for months;
+> **Status: ALPHA.** Daily-driven on an Orion at one station for months;
 > you are among the first others to run it. Expect rough edges, report
-> everything. The Omni VII personality exists in the code but is currently
-> untested — stay on the Orion for now.
+> everything. The Omni VII works over its Ethernet port since December 2026
+> and is newer, so expect more rough edges there.
 
 ## What's new in v0.1.10
 
 The title bar shows which version you are running.
 
 **December 2026**
+- **Omni VII over Ethernet**: receive audio, tuning, MOX, TUNE, CW and voice
+  over one network cable. SPKR picks the radio's speaker or the computer's.
+- **LIVE on the Omni VII** sends your computer mic over the network, through
+  the voice EQ and dynamics, whenever you press MOX. Voice keyer messages and
+  off-air replay go the same way.
+- **Clean voice** and **Clean punch**: two new voice profiles, and a faster
+  peak limiter so the start of a loud word no longer clips.
 - **Clock and weather** sit large in the top strip, right of VFO B. Click
   the temperature to switch between °F and °C.
 - **Lightning warning** in the weather line, from NOAA's GOES lightning
@@ -231,7 +238,9 @@ SDR, or both were connected. Screenshots welcome.
 
 - **US band plan** assumptions (60 m channels, CW skimmer windows,
   band-plan shading).
-- Orion-only until an Omni VII CAT path is re-established and tested.
+- Omni VII over Ethernet: transmit audio stops near 3.3 kHz (the radio's
+  network format), and an Intel 82579LM network port never got an answer
+  from the radio where a Realtek card did.
 - One console instance at a time (exclusive serial + single-tuner SDR).
 
 ## License

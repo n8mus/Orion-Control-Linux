@@ -45,6 +45,9 @@ class RadioController;
 class CwWindow : public QDialog {
     Q_OBJECT
 public:
+    // "Unplug the WinKeyer first": true = go ahead with the radio's keyer.
+    static bool confirmRadioKeyer(QWidget* parent);
+    QString keyerKey() const;
     explicit CwWindow(RadioController* radio = nullptr,
                       QWidget* parent = nullptr);
 
@@ -174,7 +177,6 @@ private:
     void updateRigKeyerLine();           // "rig keyer: off · 29 wpm · wt 119"
     // Backend selection. Which engine is live is a TX-safety
     // question, not a preference: see applyKeyerChoice().
-    QString keyerKey() const;
     QString resolveKeyerKind() const;
     void applyKeyerChoice();
     void wireKeyer();
