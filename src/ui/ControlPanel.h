@@ -91,9 +91,9 @@ public slots:
     void showHwNb(bool on);
     void showPbt(int pbtHz);              // live off-center readout
     // Gray out controls the connected radio doesn't have: hardware NB and
-    // manual notch/SAF don't exist on the Omni, programmable AGC and the
-    // preamp aren't reachable over CAT in its RADIO mode.
-    void setReducedCatSet(bool reduced);
+    // manual notch/SAF and programmable AGC don't exist on the Omni. Its
+    // preamp answers only in REMOTE mode (Ethernet).
+    void setReducedCatSet(bool reduced, bool preamp = false);
     void showClock(const QString& utc, const QString& local);  // bottom clock
     void setClockVisible(bool on);        // DISPLAY "Clock" checkbox
     // The clock's 3rd line: temperature, then wind or the lightning warning.

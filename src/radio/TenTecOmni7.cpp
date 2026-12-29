@@ -277,7 +277,10 @@ void TenTecOmni7::setAttenuator(Rx, int step) {
     send(QByteArray("*J") + char('0' + clampi(step, 0, 3)));
 }
 void TenTecOmni7::queryAttenuator(Rx) { send("?J"); }
-void TenTecOmni7::setPreamp(Rx, bool on) { send(QByteArray("*C1Z") + char(on ? 1 : 0)); }
+void TenTecOmni7::setPreamp(Rx, bool on) {
+    send(QByteArray("*C1Z") + char(on ? 1 : 0));
+    send("?C1Z");                      // the light follows the radio's answer
+}
 void TenTecOmni7::queryPreamp(Rx) { send("?C1Z"); }
 
 void TenTecOmni7::sendKTriple() {
@@ -680,7 +683,10 @@ void TenTecOmni7::handleMsg(const QByteArray& m) {
             else if (key == "C1O") { if (u8(3) < kTxFiltCount) emit txFilterReported(kTxFilt[u8(3)]); }
             else if (key == "C1I") emit txEqReported(u8(3) * 40 / 127 - 20);
             else if (key == "C1J") emit txRolloffReported(70 + clampi(u8(3), 0, 23) * 10);
-            else if (key == "C1Z") emit preampReported(Rx::Main, m[3] != 0);
+            else if (key == "C1Z") {               // binary, or an ASCII digit
+                const int v = u8(3);
+                emit preampReported(Rx::Main, v != 0 && v != '0');
+            }
             else if (key == "C2O") {               // 0 = audible, 1 = muted
                 int v = u8(3);
                 if (v == '0' || v == '1') v -= '0';    // ASCII or binary

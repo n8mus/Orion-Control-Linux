@@ -718,7 +718,7 @@ void MainWindow::gateControls() {
     txBar_->setCatTxControlsEnabled(radio_->caps().catTxControls);
     if (spkrBtn_) spkrBtn_->setEnabled(radio_->caps().remoteSpeaker);
     if (!radio_->caps().dualReceiver) {
-        panel_->setReducedCatSet(true);
+        panel_->setReducedCatSet(true, radio_->caps().catTxControls);
         volSl_[1]->setEnabled(false);              // one receiver: B has no audio
         volLbl_[1]->setEnabled(false);
         muteBtn_[1]->setEnabled(false);

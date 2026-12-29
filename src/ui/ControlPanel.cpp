@@ -673,14 +673,14 @@ void ControlPanel::showPbt(int pbtHz) {
     pbtVal_->setStyleSheet(pbtHz == 0 ? "color: " CLR_TEXT ";" : "color: #f0b040;");
 }
 
-void ControlPanel::setReducedCatSet(bool reduced) {
+void ControlPanel::setReducedCatSet(bool reduced, bool preamp) {
     reduced_ = reduced;
     if (rxRow_) rxRow_->setVisible(!reduced);       // the Omni has no sub RX
     const bool on = !reduced;
     const QString tip = on ? QString()
                            : QStringLiteral("Not available on this radio");
     const std::initializer_list<QWidget*> ws = {
-        preBtn_,
+        preamp ? nullptr : preBtn_,
         agcThr_, agcThrVal_, agcHang_, agcHangVal_, agcDecay_, agcDecayVal_,
         agcGroup_ ? agcGroup_->button(3) : nullptr,   // 'P' — no programmable AGC
     };
