@@ -200,8 +200,8 @@ signals:
     void monitorReported(int pct);
     void afVolumeReported(Rx rx, int pct);
     void radioSpeakerReported(bool on);      // the radio's speaker is audible
-    // The radio's receive audio arrives over the network (Omni RIP) and the
-    // speaker is muted: decoders must take rxAudioPcm, not the sound card.
+    // The radio's receive audio arrives over the network (Omni RIP):
+    // decoders take rxAudioPcm, not the sound card, whatever SPKR says.
     void rxAudioViaStream(bool on);
     void rxAudioPcm(const QByteArray& s16, int rateHz);
     void audioRoutingReported(char left, char right, char speaker);

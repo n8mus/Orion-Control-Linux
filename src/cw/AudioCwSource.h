@@ -75,11 +75,10 @@ public:
     void fixCapture();
 
     // The radio's Ethernet receive stream (Omni VII RIP) as this ear instead
-    // of the sound card: with the Omni's speaker muted (SPKR dark) nothing
-    // reaches the SignaLink, so the reader, the RTTY tap and the tune bar
-    // take the stream the computer is playing. A running ear stays running
-    // across setFeed(); feedPcm() is s16le mono at rateHz, resampled to
-    // 48 kHz here.
+    // of the sound card, for the reader, the RTTY tap and the tune bar: over
+    // Ethernet a SignaLink may hear nothing of this radio. A running ear stays
+    // running across setFeed(); feedPcm() is s16le mono at rateHz, resampled
+    // to 48 kHz here.
     void setFeed(bool on);
     void feedPcm(const QByteArray& s16, int rateHz);
 

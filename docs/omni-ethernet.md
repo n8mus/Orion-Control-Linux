@@ -58,13 +58,13 @@ uses it: it ran at a fixed ~15 W.
 
 ## SPKR button (on air)
 
-One switch: lit = the radio's speaker on and RIP off; dark = speaker muted
-and RIP playing on the computer. The A volume slider always controls what
-you hear: `*U` (radio AF) when lit, the computer's RIP level when dark
-(saved as `radio/ripVolume`). B is greyed (one receiver). While SPKR is dark
-the CW reader, RTTY and the tune bar take the RIP stream in-process
-(`AudioCwSource::setFeed/feedPcm`), because the SignaLink, wired to the
-radio's speaker output, hears nothing then. **on air**
+One switch: lit = the radio's speaker on, dark = speaker muted and RIP playing
+on the computer. The A volume slider always controls what you hear: `*U`
+(radio AF) when lit, the computer's RIP level when dark (saved as
+`radio/ripVolume`). B is greyed (one receiver). On Linux RIP runs either way
+and the CW reader, RTTY and the tune bar always take it in-process
+(`AudioCwSource::setFeed/feedPcm`): a SignaLink not wired to this radio hears
+nothing, and with RIP stopped they went deaf when SPKR was lit.
 
 ## Transmit audio: TRIP (on air)
 

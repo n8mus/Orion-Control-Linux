@@ -638,8 +638,9 @@ QRN spike gate, measured on a live lightning night's own capture.
   TUNE = FM carrier through `setTuneKey`. **SPKR** button (Omni only): lit =
   radio's speaker, dark = the computer's RIP stream; slider A is the volume of
   what is heard. Turning the radio's AF knob un-mutes its speaker, so
-  `spkrWatch_` asks `?C2O`/`?U` twice a second and re-sends the choice. SPKR
-  dark: CW reader / RTTY / tune bar take the stream (`AudioCwSource::setFeed`).
+  `spkrWatch_` asks `?C2O`/`?U` twice a second and re-sends the choice. The
+  stream runs whichever is lit, and the CW reader / RTTY / tune bar always take
+  it (`AudioCwSource::setFeed`), never the SignaLink; SPKR only gates playback.
   Typed CW = `OmniKeyer` (`*C2K`, 3 characters in the radio at most) with a
   computer sidetone (`CwSidetone`). TRIP on: the MIC slider is LINE-IN gain.
   SDR ▾ → TX audio (remote) → **Remote FT8**: null sinks RIP_digital /

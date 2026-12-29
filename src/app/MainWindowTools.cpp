@@ -1069,7 +1069,7 @@ void MainWindow::ensureCwWindow() {
             QSettings().value(key::cwPitchHz, 550).toInt();
         audioDec_ = new CwDecoder(48000.0, double(pitch), this);
         audioSrc_ = new AudioCwSource(audioDec_, this);
-        audioSrc_->setFeed(rxViaStream_);   // Omni over Ethernet, speaker muted
+        audioSrc_->setFeed(rxViaStream_);   // Omni over Ethernet
         audioSrc_->setTargetPitch(pitch);   // never notch the target
         ensureTuneModel();
         connect(audioDec_, &CwDecoder::textDecoded,
@@ -1228,8 +1228,8 @@ void MainWindow::setupSpeakerUi() {
     });
     connect(radio_, &RadioController::radioSpeakerReported, spkrBtn_,
             &QToolButton::setChecked);
-    // The radio ear (CW reader, RTTY, tune bar) follows the same choice:
-    // speaker muted = the SignaLink hears nothing, so it takes the stream.
+    // The radio ear (CW reader, RTTY, tune bar) takes the network stream
+    // whichever speaker is on: SPKR is only what the operator listens to.
     connect(radio_, &RadioController::rxAudioViaStream, this, [this](bool on) {
         rxViaStream_ = on;
         if (audioSrc_) audioSrc_->setFeed(on);
@@ -1307,12 +1307,11 @@ bool MainWindow::setRemoteDigital(bool on) {
 // SPKR himself in the meantime.
 void MainWindow::ft8Speaker(bool on) {
     if (on) {
-        // On the SignaLink WSJT-X needs the speaker; remote FT8 needs the
-        // stream, which SPKR lit would have stopped.
-        const bool speaker = digSink_.isEmpty();
-        if (!radio_->caps().remoteSpeaker || rxViaStream_ != speaker) return;
+        // Remote FT8 has the network stream; the SignaLink needs the speaker.
+        if (!radio_->caps().remoteSpeaker || !digSink_.isEmpty()
+            || QSettings().value(key::radioRemoteSpeaker, false).toBool()) return;
         ft8SpkrOverride_ = true;
-        radio_->setRadioSpeaker(speaker);
+        radio_->setRadioSpeaker(true);
     } else if (ft8SpkrOverride_) {
         ft8SpkrOverride_ = false;
         radio_->setRadioSpeaker(QSettings().value(key::radioRemoteSpeaker, false).toBool());

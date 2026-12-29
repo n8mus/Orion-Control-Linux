@@ -31,11 +31,11 @@ bool RipAudio::start(quint32 host, quint16 cmdPort, quint16 passcode) {
         return false;
     }
     connect(sock_, &QUdpSocket::readyRead, this, &RipAudio::onDatagram);
-    if (!muted_) sendEnable(true);
+    sendEnable(true);
     keepalive_ = new QTimer(this);
     keepalive_->setInterval(2000);      // radio drops RIP after 5 s of silence
     connect(keepalive_, &QTimer::timeout, this, [this] { sendEnable(true); });
-    if (!muted_) keepalive_->start();
+    keepalive_->start();
     return true;
 }
 
@@ -68,27 +68,25 @@ void RipAudio::setVolume(int pct) {
 void RipAudio::pause() {
     if (!sock_) return;
     if (keepalive_) keepalive_->stop();       // stop resending RIP-on *T
-    if (player_) {                            // let the player go idle/close
-        player_->closeWriteChannel();
-        player_->terminate();
-        player_->waitForFinished(300);
-        player_->deleteLater();
-        player_ = nullptr;
-    }
+    stopPlayer();
 }
 
-void RipAudio::setMuted(bool muted, bool keyed) {
+void RipAudio::stopPlayer() {
+    if (!player_) return;                     // let the player go idle/close
+    player_->closeWriteChannel();
+    player_->terminate();
+    player_->waitForFinished(300);
+    player_->deleteLater();
+    player_ = nullptr;
+}
+
+void RipAudio::setMuted(bool muted) {
     muted_ = muted;
-    if (muted) {
-        pause();
-        if (!keyed) sendEnable(false);
-    } else if (!keyed) {
-        resume();                             // keyed: un-key resumes it
-    }
+    if (muted) stopPlayer();                  // the next block starts it again
 }
 
 void RipAudio::resume() {
-    if (muted_ || !sock_ || !keepalive_) return;
+    if (!sock_ || !keepalive_) return;
     sendEnable(true);                         // re-arm RIP immediately
     keepalive_->start();
 }
@@ -114,14 +112,13 @@ void RipAudio::onDatagram() {
         sock_->readDatagram(d.data(), d.size());
         if (d.size() <= 12) continue;               // header-only / stray
         ++pkts_;
-        if (muted_) continue;                       // SPKR lit: nothing to play
         if (tap_) {                                 // decoders: unity gain
             const int n = d.size() - 12;
             QByteArray pcm(n * 2, 0);               // s16le = the byte, high
             for (int i = 0; i < n; ++i) pcm[2 * i + 1] = d[12 + i];
             tap_(pcm, 7013);
         }
-        if (selftest_) continue;                    // count only, no audio out
+        if (selftest_ || muted_) continue;          // selftest / SPKR lit: not played
         if (!player_) {
             // Playback rides the PULSE layer (pacat -> pipewire-pulse), the
             // same path every desktop app uses — live-found: after a

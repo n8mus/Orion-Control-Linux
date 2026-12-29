@@ -124,12 +124,12 @@ bool TenTecOmni7::open(const std::string& device) {
         // RX audio over the same wire (RIP) — the radio's speaker audio
         // into the computer, level following the radio's AF volume.
         // SPKR lit (radio/remoteSpeaker) = he listens on the radio's own
-        // speaker, so the stream starts silent.
+        // speaker, so the stream starts unplayed (decoders still get it).
         const bool spkr =
             QSettings().value(key::radioRemoteSpeaker, false).toBool();
         if (QSettings().value("radio/ripAudio", true).toBool()) {
             rip_ = new RipAudio(this);
-            rip_->setMuted(spkr, false);
+            rip_->setMuted(spkr);
             rip_->start(netAddr_, netPort_, netPass_);
             ripVol_ = QSettings().value(key::radioRipVolume, 100).toInt();
             rip_->setVolume(ripVol_);
@@ -151,7 +151,7 @@ bool TenTecOmni7::open(const std::string& device) {
         // sent explicitly both ways so toggling the setting takes effect on
         // the next connect.
         spkrOn_ = spkr || !QSettings().value("radio/muteSpeakerRemote", true).toBool();
-        QTimer::singleShot(0, this, [this] { emit rxAudioViaStream(listeningOnComputer()); });
+        QTimer::singleShot(0, this, [this] { emit rxAudioViaStream(rip_ != nullptr); });
         sendSpeaker();                 // SPKR lights from the radio's answer
         spkrWatch_ = new QTimer(this);
         spkrWatch_->setInterval(500);
@@ -504,8 +504,7 @@ void TenTecOmni7::setRadioSpeaker(bool on) {
     if (!udp_ || !rip_) return;
     spkrOn_ = on;
     sendSpeaker();
-    rip_->setMuted(on, pttOn_);
-    emit rxAudioViaStream(!on);
+    rip_->setMuted(on);
     queryAfVolume(Rx::Main);           // slider A shows the level now heard
 }
 

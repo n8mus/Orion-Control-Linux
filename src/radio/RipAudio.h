@@ -46,12 +46,11 @@ public:
     void pause();
     void resume();
 
-    // SPKR on (the operator listens on the radio's speaker): no playback and
-    // no stream; resume() stays quiet until setMuted(false). While keyed the
-    // RIP-off *T is NOT sent, it would un-key the rig: the keepalive just
-    // stops and the radio drops RIP by itself after 5 s. May be called
-    // before start().
-    void setMuted(bool muted, bool keyed);
+    // SPKR on (the operator listens on the radio's speaker): no playback.
+    // The stream itself keeps running, because the decoders live on the tap
+    // (live-found 2026-12-29: with it stopped, SPKR lit left the CW reader
+    // on a SignaLink that heard nothing). May be called before start().
+    void setMuted(bool muted);
     bool muted() const { return muted_; }
 
     // Every received block as s16le mono at the stream rate (7013 Hz), unity
@@ -66,6 +65,7 @@ public:
 private:
     void sendEnable(bool on);
     void onDatagram();
+    void stopPlayer();
 
     QUdpSocket* sock_ = nullptr;
     QTimer* keepalive_ = nullptr;
