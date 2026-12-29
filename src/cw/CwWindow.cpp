@@ -1019,12 +1019,17 @@ void CwWindow::setRigCwAvailable(bool on) {
     emit rigCwAvailableChanged(on);
 }
 
+// Only the Omni over Ethernet reports its CW buffer; it has its own choice.
+QString CwWindow::keyerKey() const {
+    return radio_ && radio_->caps().catCwBuffer ? key::cwKeyerNet : key::cwKeyer;
+}
+
 // Which engine should be live. "auto" is the public-build path: an Orion
 // owner with no WinKeyer gets working keyboard CW with nothing to
 // configure, which is the whole reason the radio backend exists.
 QString CwWindow::resolveKeyerKind() const {
     QSettings s;
-    const QString want = s.value(key::cwKeyer, "auto").toString();
+    const QString want = s.value(keyerKey(), s.value(key::cwKeyer, "auto")).toString();
     const bool haveWk = !s.value(key::cwPort).toString().isEmpty();
     // connected() as well as capable: caps describe the radio TYPE, so an
     // Orion whose port never opened still claims it can key. Offering a
@@ -1066,7 +1071,11 @@ void CwWindow::applyKeyerChoice() {
             "Unplug the WinKeyer from the KEY jack first, or the radio will "
             "see its key-down as a held dit and send continuous dits.",
             QMessageBox::Ok | QMessageBox::Cancel);
-        if (go != QMessageBox::Ok) return;
+        if (go != QMessageBox::Ok) {
+            // Not saved either: the next start would enable it unasked.
+            QSettings().setValue(keyerKey(), keyerKind_);
+            return;
+        }
     }
 
     // Ordering is the safety property. Our WinKeyer must let go of its

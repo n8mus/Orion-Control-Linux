@@ -50,6 +50,9 @@ inline constexpr char cwDeep[] = "cw/deep";
 inline constexpr char cwEngine[] = "cw/engine";
 inline constexpr char cwFkeyF1[] = "cw/fkey/F%1";
 inline constexpr char cwKeyer[] = "cw/keyer";
+// The Omni over Ethernet keeps its own choice: "radio" there must not follow
+// the operator to an Orion whose KEY jack has a WinKeyer in it.
+inline constexpr char cwKeyerNet[] = "cw/keyerNet";
 inline constexpr char cwLive[] = "cw/live";
 inline constexpr char cwNr[] = "cw/nr";
 inline constexpr char cwPitchHz[] = "cw/pitchHz";

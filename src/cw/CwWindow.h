@@ -174,6 +174,7 @@ private:
     void updateRigKeyerLine();           // "rig keyer: off · 29 wpm · wt 119"
     // Backend selection. Which engine is live is a TX-safety
     // question, not a preference: see applyKeyerChoice().
+    QString keyerKey() const;
     QString resolveKeyerKind() const;
     void applyKeyerChoice();
     void wireKeyer();

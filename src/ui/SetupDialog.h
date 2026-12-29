@@ -47,6 +47,7 @@ private:
     // Omni serial, Omni udp:). Stashes the outgoing field text so flipping
     // back and forth never loses another radio's device.
     void applyConnMode(const QString& profile);
+    void showKeyerChoice();              // cw/keyer, or the Omni network one
     QString activeProfile() const;       // "orion" | "serial" | "remote"
 
     QLineEdit* call_ = nullptr;

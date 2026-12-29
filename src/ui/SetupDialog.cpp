@@ -284,9 +284,9 @@ SetupDialog::SetupDialog(const QString& liveRadioDev,
     // The tooltip carries the detail; this line makes sure nobody selects
     // the radio keyer and files its spacing as a console bug.
     auto* keyerNote = new QLabel(
-        "Radio keyer: letter spacing ~1.5x wide and can drop part of a "
-        "long macro — both are limits of\nkeying over CAT, not of the "
-        "console. A WinKeyer has neither.", this);
+        "Orion's radio keyer: letter spacing ~1.5x wide and can drop part of "
+        "a long macro, both limits\nof keying over CAT. The Omni VII over "
+        "Ethernet has neither, and keeps its own Keyer choice.", this);
     keyerNote->setWordWrap(true);
     keyerNote->setStyleSheet("color: #7f93a8; font-size: 12px;");
     form->addRow("", keyerNote);
@@ -658,11 +658,19 @@ void SetupDialog::refreshPorts() {
         box->setCurrentText(cur);
     };
     fill(keyerDev_, s.value(key::cwPort).toString());
-    {   const int i = keyerSel_->findData(
-            s.value(key::cwKeyer, "auto").toString());
-        keyerSel_->setCurrentIndex(i < 0 ? 0 : i); }
+    showKeyerChoice();
     fill(lpDev_, s.value(key::meterDevice, s.value(key::lp100aDevice)).toString());
     fill(rotorDev_, s.value(key::rotorDevice).toString());
+}
+
+// The keyer is chosen per connection: the Omni over Ethernet has its own.
+void SetupDialog::showKeyerChoice() {
+    if (!keyerSel_) return;                       // still building the form
+    QSettings s;
+    QString k = s.value(key::cwKeyer, "auto").toString();
+    if (activeProfile() == "remote") k = s.value(key::cwKeyerNet, k).toString();
+    const int i = keyerSel_->findData(k);
+    keyerSel_->setCurrentIndex(i < 0 ? 0 : i);
 }
 
 // Which stored device the field is editing: the Orion's serial port, the
@@ -685,7 +693,10 @@ void SetupDialog::applyConnMode(const QString& profile) {
         else if (lastProfile_ == "orion")  devOrion_  = shown;
         else if (lastProfile_ == "serial") devSerial_ = shown;
     }
-    lastProfile_ = profile;
+    if (lastProfile_ != profile) {
+        lastProfile_ = profile;
+        showKeyerChoice();
+    }
     const bool orion = profile == "orion";
     if (!orion) connMode_ = profile;              // the Omni's serial/remote pick
     {                                             // Orion: pin selector to serial
@@ -878,7 +889,8 @@ void SetupDialog::accept() {
                prof == "orion" ? devOrion_
                : connMode_ == "remote" ? devRemote_ : devSerial_);
     s.setValue(key::cwPort, keyerDev_->currentText().trimmed());
-    s.setValue(key::cwKeyer, keyerSel_->currentData().toString());
+    s.setValue(prof == "remote" ? key::cwKeyerNet : key::cwKeyer,
+               keyerSel_->currentData().toString());
     s.setValue(key::cwAudioDev, audioDev_->currentText().trimmed());
     s.setValue(key::dvrMicSource, vkMic_->currentData().toString());
     s.setValue(key::rotorEnabled, rotorOn_->isChecked());
