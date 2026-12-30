@@ -522,6 +522,7 @@ private:
     // WSJT-X records from (radio/ripDigitalSink), and CAT PTT streams
     // radio/tripSourceDigital instead of the mic.
     QString digSink_;                    // empty = off
+    int digDb_ = -30;                  // remote FT8: receive level to WSJT-X
     PcmPipe digOut_;
     bool digStarted_ = false;
     QString pttSrcSave_;                 // tripSource / tripAudio while CAT keys

@@ -258,6 +258,33 @@ void MainWindow::setupRadioMenu() {
         connect(digAct, &QAction::triggered, this, [this, digAct](bool on) {
             if (!setRemoteDigital(on)) digAct->setChecked(false);
         });
+        {   // receive level into that WSJT-X (aim for 30-60 dB on its meter)
+            auto* w = new QWidget(txMenu);
+            auto* lay = new QHBoxLayout(w);
+            lay->setContentsMargins(10, 4, 10, 4);
+            auto* lbl = new QLabel("WSJT-X RX level", w);
+            auto* sl = new QSlider(Qt::Horizontal, w);
+            auto* val = new QLabel(w);
+            lbl->setStyleSheet("color: " CLR_TEXT "; font-size: 12px;");
+            val->setStyleSheet("color: " CLR_HANDLE "; font-size: 12px; font-weight: bold;");
+            val->setFixedWidth(56);
+            sl->setRange(-50, 0);
+            sl->setFixedWidth(150);
+            digDb_ = std::clamp(QSettings().value(key::radioRipDigitalDb, -30).toInt(), -50, 0);
+            sl->setValue(digDb_);
+            val->setText(QString("%1 dB").arg(digDb_));
+            lay->addWidget(lbl);
+            lay->addWidget(sl);
+            lay->addWidget(val);
+            connect(sl, &QSlider::valueChanged, this, [this, val](int v) {
+                digDb_ = v;
+                val->setText(QString("%1 dB").arg(v));
+                QSettings().setValue(key::radioRipDigitalDb, v);
+            });
+            auto* act = new QWidgetAction(txMenu);
+            act->setDefaultWidget(w);
+            txMenu->addAction(act);
+        }
         // TX audio shaping — Omni VII REMOTE-only DSP the front panel can't
         // reach while remote (and the Orion doesn't have at all): the *C1I
         // TX equalizer tilt (-20 dB "high pitched" .. 0 flat .. +20 dB

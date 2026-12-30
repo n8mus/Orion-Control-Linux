@@ -139,9 +139,9 @@ RIP streams until its keepalive lapses.
 
 Everything above is in the Linux console too. On air there: MOX, TUNE, CW
 through a WinKeyer, typed CW through the radio's own keyer (live, word and
-Enter), PRE, receive audio on the computer, LIVE voice with the EQ profiles.
-Tested against a fake radio only: remote FT8, RTTY, the speaker coming back on
-exit. Differences:
+Enter), PRE, receive audio on the computer, LIVE voice with the EQ profiles,
+remote FT8 (a contact made). Tested against a fake radio only: RTTY, the
+speaker coming back on exit. Differences:
 
 - The silence of 2026-12-21..23 was the Intel 82579LM port on both Linux
   machines: 12 of 12 replies came back on a Realtek card (TP-Link TG-3468).
@@ -151,4 +151,6 @@ exit. Differences:
   without that it skipped for the first second or two.
 - TUNE is only the FM carrier; the unused `*C2A` cycle was not brought over.
 - Remote FT8 is one tick in SDR > TX audio (remote): PipeWire null sinks
-  RIP_digital / TRIP_digital, WSJT-X as `--rig-name Omni-Remote`.
+  RIP_digital / TRIP_digital, WSJT-X as `--rig-name Omni-Remote`. The radio
+  streams near full scale, so that copy gets it 30 dB down (slider in the same
+  menu, `radio/ripDigitalDb`).

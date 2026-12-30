@@ -1247,7 +1247,13 @@ void MainWindow::setupSpeakerUi() {
                                      "SDR, TX audio (remote)", 15000);
             return;
         }
-        digOut_.write(p);
+        // The radio streams near full scale (82 dB on WSJT-X's meter, seen
+        // 2026-12-29); the A slider only turns down what is listened to.
+        QByteArray q = p;
+        const float g = std::pow(10.f, float(digDb_) / 20.f);
+        auto* v = reinterpret_cast<qint16*>(q.data());
+        for (qsizetype i = 0; i < q.size() / 2; ++i) v[i] = qint16(std::lround(float(v[i]) * g));
+        digOut_.write(q);
     });
 }
 
@@ -1287,6 +1293,10 @@ bool MainWindow::setRemoteDigital(bool on) {
         }
     }
     digSink_ = QStringLiteral("RIP_digital");
+    digDb_ = std::clamp(s.value(key::radioRipDigitalDb, -30).toInt(), -50, 0);
+    // The level is ours to set: undo any turned down on the device itself.
+    if (!qEnvironmentVariableIsSet("TTC_SELFTEST"))
+        QProcess::execute("pactl", {"set-source-volume", digSink_ + ".monitor", "100%"});
     digStarted_ = false;
     s.setValue(key::radioRipDigitalSink, digSink_);
     if (s.value(key::radioTripSourceDigital).toString().isEmpty())

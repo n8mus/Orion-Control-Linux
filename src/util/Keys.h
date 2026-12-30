@@ -164,6 +164,7 @@ inline constexpr char radioRipVolume[] = "radio/ripVolume";
 inline constexpr char radioLiveNet[] = "radio/liveNet";          // LIVE wanted over Ethernet
 inline constexpr char radioLiveNetLevel[] = "radio/liveNetLevel";  // its line-in gain
 inline constexpr char radioTripAudio[] = "radio/tripAudio";
+inline constexpr char radioRipDigitalDb[] = "radio/ripDigitalDb";  // its level, dB
 inline constexpr char radioRipDigitalSink[] = "radio/ripDigitalSink";
 inline constexpr char radioTripSourceDigital[] = "radio/tripSourceDigital";
 inline constexpr char radioTripSource[] = "radio/tripSource";
