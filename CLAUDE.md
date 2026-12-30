@@ -119,7 +119,9 @@ for six cases (Orion GPU/CPU, Omni VII, contest deck, two meter faces);
 `compare <baseline> <new>` must say PASS: identical radio commands, identical
 script log, screenshots within 20 px (clocks masked by `noise`). The master
 baseline lives in `~/.local/share/n8mus/tentec-console/classic-guard/base`.
-Safe beside the running console. Run it after every Panel-layout step.
+Safe beside the running console ONLY with `XDG_DATA_HOME` on a scratch
+folder: otherwise it opens the real logbook, and on 2026-12-29 that locked
+the log and cost the operator a contact. Run it after every Panel-layout step.
 The script addresses sliders by findChildren() ORDER (VFO volumes, then
 the TX bar's) and logs a clicked button's QGroupBox title — that is why
 ClassicLayout builds its sidebar only after the TX bar joined the window,
@@ -653,7 +655,8 @@ QRN spike gate, measured on a live lightning night's own capture.
   PipeWire swaps a missing device for the default mic.
   SDR ▾ → TX audio (remote) → **Remote FT8**: null sinks RIP_digital /
   TRIP_digital and a separate WSJT-X instance "Omni-Remote" (its .ini is
-  seeded once from WSJT-X.ini). RIP playback holds 120 ms first (`RipAudio::play`),
+  seeded once from WSJT-X.ini); its receive level is a slider under it
+  (`radio/ripDigitalDb`, -30 dB: the radio streams near full scale). RIP playback holds 120 ms first (`RipAudio::play`),
   or it skips after each un-key. TRIP tops out at 3.3 kHz (7013 Hz format).
   That copy is `pinned` (`PcmPipe`): without it
   PipeWire moves an orphaned stream to the speakers. `leaveRadio()` on exit:

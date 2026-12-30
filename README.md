@@ -33,6 +33,9 @@ The title bar shows which version you are running.
 - **LIVE on the Omni VII** sends your computer mic over the network, through
   the voice EQ and dynamics, whenever you press MOX. Voice keyer messages and
   off-air replay go the same way.
+- **FT8 on the Omni VII with no sound interface**: WSJT-X runs over the same
+  network cable, with its own receive level slider (right-click SDR, then
+  TX audio (remote)).
 - **Clean voice** and **Clean punch**: two new voice profiles, and a faster
   peak limiter so the start of a loud word no longer clips.
 - **Clock and weather** sit large in the top strip, right of VFO B. Click
