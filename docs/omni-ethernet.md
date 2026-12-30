@@ -138,9 +138,10 @@ RIP streams until its keepalive lapses.
 ## On Linux (2026-12-29)
 
 Everything above is in the Linux console too. On air there: MOX, TUNE, CW
-through a WinKeyer, PRE, receive audio on the computer, LIVE voice with the EQ
-profiles. Tested against a fake radio only: remote FT8, RTTY, the radio's own
-CW keyer, the speaker coming back on exit. Differences:
+through a WinKeyer, typed CW through the radio's own keyer (live, word and
+Enter), PRE, receive audio on the computer, LIVE voice with the EQ profiles.
+Tested against a fake radio only: remote FT8, RTTY, the speaker coming back on
+exit. Differences:
 
 - The silence of 2026-12-21..23 was the Intel 82579LM port on both Linux
   machines: 12 of 12 replies came back on a Realtek card (TP-Link TG-3468).
